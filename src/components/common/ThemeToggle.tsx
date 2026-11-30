@@ -2,9 +2,10 @@ import React from 'react';
 import { Sun, Moon } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 
-export const ThemeToggle: React.FC<{ className?: string; showLabel?: boolean }> = ({
+export const ThemeToggle: React.FC<{ className?: string; showLabel?: boolean; style?: React.CSSProperties }> = ({
   className = '',
   showLabel = false,
+  style,
 }) => {
   const { isDark, toggleTheme } = useTheme();
 
@@ -12,6 +13,7 @@ export const ThemeToggle: React.FC<{ className?: string; showLabel?: boolean }> 
     <button
       type="button"
       onClick={toggleTheme}
+      style={style}
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       className={`inline-flex h-10 items-center justify-center gap-2 rounded-full border px-2.5 transition-colors duration-200

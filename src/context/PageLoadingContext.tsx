@@ -16,7 +16,10 @@ const PageLoadingContext = createContext<PageLoadingContextType>({
 });
 
 export const PageLoadingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isPageLoading, setIsPageLoading] = useState<boolean>(false);
+  // Start in loading state on the home route from Frame 1 so the navbar never flashes over the splash screen.
+  const [isPageLoading, setIsPageLoading] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.location.pathname === '/'
+  );
   const [loadingMessage, setLoadingMessage] = useState<string>('Loading...');
   const location = useLocation();
 
@@ -40,4 +43,3 @@ export const PageLoadingProvider: React.FC<{ children: React.ReactNode }> = ({ c
 };
 
 export const usePageLoading = () => useContext(PageLoadingContext);
-

@@ -17,7 +17,7 @@ export const PageLoadingSkeleton: React.FC<PageLoadingSkeletonProps> = ({
   return (
     <div
       className={`w-full flex-1 flex flex-col items-center justify-center px-4 animate-fade-in max-w-6xl mx-auto ${
-        isHomeSplash ? 'min-h-[76vh] py-10' : 'min-h-[65vh] py-12'
+        isHomeSplash ? 'min-h-[88dvh] py-10' : 'min-h-[65vh] py-12'
       }`}
       role="status"
       aria-live="polite"
