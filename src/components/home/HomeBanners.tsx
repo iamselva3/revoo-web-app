@@ -113,18 +113,29 @@ const Slide: React.FC<{
         </div>
       </div>
     ) : (
-      <img
-        src={photoUrl}
-        alt={label}
-        loading={eager ? 'eager' : 'lazy'}
-        decoding="async"
-        draggable={false}
-        onError={() => setBroken(true)}
-        className="block h-auto w-full object-contain"
-      />
+      <div className="relative flex min-h-[215px] w-full items-center justify-center overflow-hidden bg-slate-950/90 sm:min-h-[275px]">
+        <img
+          src={photoUrl}
+          alt=""
+          aria-hidden="true"
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+          draggable={false}
+          className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-85 blur-2xl"
+        />
+        <img
+          src={photoUrl}
+          alt={label}
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+          draggable={false}
+          onError={() => setBroken(true)}
+          className="relative z-10 block h-auto max-h-[250px] w-full object-contain sm:max-h-[310px]"
+        />
+      </div>
     )
   ) : (
-    <div className="aspect-[7/3] w-full">
+    <div className={inHero ? 'aspect-[7/3] w-full' : 'min-h-[215px] w-full sm:aspect-[16/7]'}>
       <TextBanner banner={b} />
     </div>
   );
@@ -241,7 +252,7 @@ export const HomeBanners: React.FC<{ banners: Banner[]; inHero?: boolean }> = ({
     <section
       aria-roledescription="carousel"
       aria-label="Offers"
-      className={inHero ? 'w-full' : 'mx-auto w-full max-w-7xl pb-3 sm:px-6 sm:pb-5 sm:pt-5 lg:px-8'}
+      className={inHero ? 'w-full' : 'mx-auto w-full max-w-7xl pb-2 sm:px-6 sm:pb-4 sm:pt-4 lg:px-8'}
     >
       <div
         className="relative"

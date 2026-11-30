@@ -172,43 +172,19 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="space-y-14 pb-20 sm:space-y-20">
-      {/* 1A. Mobile & Tablet Hero (< lg): keeps the exact original mobile-first layout untouched */}
+      {/* 1A. Mobile & Tablet Hero (< lg): larger full-view banner + action buttons above category grid */}
       <div className="lg:hidden">
         <HomeBanners banners={banners} />
-        <section className="border-b border-slate-100 bg-gradient-to-br from-amber-50 via-white to-violet-50 dark:border-neutral-900 dark:from-neutral-950 dark:via-black dark:to-neutral-950">
-          <div className="mx-auto max-w-7xl px-4 pb-6 pt-5 sm:px-6 sm:py-16">
-            <p className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-3 py-1 text-xs font-semibold text-amber-700 dark:border-amber-400/20 dark:bg-neutral-900 dark:text-amber-300">
-              <MapPin className="h-3.5 w-3.5" /> Free doorstep pickup across Tamil Nadu
-            </p>
-            <h1 className="mt-3 text-[2rem] font-bold leading-[1.1] tracking-tight text-ink dark:text-white sm:mt-4 sm:text-5xl">
-              Sell your old <RotatingDeviceWord wordIdx={wordIdx} />
-              <br />
-              for cash.
-            </h1>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-600 dark:text-neutral-300 sm:mt-4 sm:text-base">
-              Get your exact price in 60 seconds, a free pickup from your door, and payment before our agent leaves.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2.5 sm:mt-7 sm:gap-3">
-              <Link to="/sell" className="btn-genie !px-5 !py-3 !text-base sm:!px-6 sm:!py-3.5">
-                Get your price <ArrowRight className="h-5 w-5" />
-              </Link>
-              <Link to="/track" className="btn-ghost !px-4 sm:!px-5">
-                Track a pickup
-              </Link>
-            </div>
-            {/* Tablets: the three promises as a compact row (hidden on phones so Sell Mobile/Laptop stay on screen 1) */}
-            <ul className="mt-7 hidden grid-cols-3 gap-2 sm:grid">
-              {HERO_POINTS.map((p) => (
-                <li key={p.title} className="flex flex-col items-center gap-1.5 rounded-2xl border border-white/70 bg-white/70 px-2 py-3 text-center backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/70">
-                  <span className={`flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br ${p.tone} text-white`}>
-                    <p.icon className="h-4 w-4" />
-                  </span>
-                  <span className="text-[11px] font-semibold leading-tight text-ink dark:text-white">{p.title}</span>
-                </li>
-              ))}
-            </ul>
+        <div className="mx-auto max-w-7xl px-4 pb-2 pt-2 sm:px-6 sm:pb-4 sm:pt-3">
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
+            <Link to="/sell" className="btn-genie !px-4 !py-3 !text-sm sm:!px-6 sm:!py-3.5 sm:!text-base">
+              Get your price <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
+            </Link>
+            <Link to="/track" className="btn-ghost !px-4 !py-3 !text-sm sm:!px-5 sm:!py-3.5 sm:!text-base">
+              Track a pickup
+            </Link>
           </div>
-        </section>
+        </div>
       </div>
 
       {/* 1B. Laptop & Desktop Hero (>= lg): catchy unified above-the-fold showcase + full uploaded banner */}
@@ -289,7 +265,7 @@ export const HomePage: React.FC = () => {
 
       {/* 2. Sell your gadgets (category cards): close under the hero on phones, so Sell Mobile and
           Sell Laptop show on the first screen */}
-      <section className="mx-auto w-full max-w-7xl px-4 !mt-6 sm:px-6 sm:!mt-20 lg:px-8">
+      <section className="mx-auto w-full max-w-7xl px-4 !mt-4 sm:px-6 sm:!mt-8 lg:!mt-20 lg:px-8">
         <SectionHeader
           title="Choose a category to sell"
           subtitle="Phones, laptops, tablets and TVs, all picked up free from your door."
