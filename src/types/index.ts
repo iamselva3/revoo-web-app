@@ -53,6 +53,7 @@ export interface Banner {
   color2?: string;
   icon?: string;
   imageUrl?: string;
+  sourceImageUrl?: string;
   /** An app route (/catalogue/brands, /buy…) or a full web address */
   linkUrl?: string;
   isPopupModal?: boolean;

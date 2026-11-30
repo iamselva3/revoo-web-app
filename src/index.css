@@ -282,3 +282,78 @@ img[src*='genie'] {
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* ------------------------------------------------------------------
+   Aesthetic Genie Loading Stage (used by PageLoadingSkeleton)
+   ------------------------------------------------------------------ */
+@keyframes genieLoaderSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes genieLoaderFloat {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.03);
+  }
+}
+
+@keyframes genieLoaderShimmer {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes genieSparklePulse {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.75);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.genie-loader-ring {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 65deg,
+    rgba(251, 191, 36, 0.95) 140deg,
+    rgba(236, 72, 153, 0.95) 235deg,
+    rgba(139, 92, 246, 0.95) 315deg,
+    transparent 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: genieLoaderSpin 1.35s linear infinite;
+}
+
+.genie-loader-float {
+  animation: genieLoaderFloat 2.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.genie-loader-shimmer {
+  animation: genieLoaderShimmer 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.genie-sparkle {
+  animation: genieSparklePulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .genie-loader-ring,
+  .genie-loader-float,
+  .genie-loader-shimmer,
+  .genie-sparkle {
+    animation: none !important;
+  }
+}

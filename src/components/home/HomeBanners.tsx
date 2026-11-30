@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Flame, LucideIcon, ShieldCheck, Sparkles, Wallet, Zap } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Flame, LucideIcon, Maximize2, ShieldCheck, Sparkles, Wallet, X, Zap } from 'lucide-react';
 import { Banner } from '../../types';
 import { resolveImageUrl } from '../../api/client';
 
@@ -69,29 +69,52 @@ const TextBanner: React.FC<{ banner: Banner }> = ({ banner: b }) => {
   );
 };
 
-const Slide: React.FC<{ banner: Banner; eager: boolean }> = ({ banner: b, eager }) => {
+const Slide: React.FC<{ banner: Banner; eager: boolean; onZoom?: (url: string, label: string) => void }> = ({
+  banner: b,
+  eager,
+  onZoom,
+}) => {
   const [broken, setBroken] = useState(false);
   const label = b.title?.trim() || b.tag?.trim() || 'Genie offer';
-  // A photo banner is shown as it is, like in the app: the poster carries its own text. The banner
-  // is the photo's own shape (7 : 3, the admin's "Adjust" frame) on every screen, so the photo
-  // fills it edge to edge with nothing cut off.
-  const body =
-    b.imageUrl && !broken ? (
-      <img
-        src={resolveImageUrl(b.imageUrl)}
-        alt={label}
-        loading={eager ? 'eager' : 'lazy'}
-        decoding="async"
-        draggable={false}
-        onError={() => setBroken(true)}
-        className="h-full w-full object-cover"
-      />
-    ) : (
+  const photoUrl = !broken && (b.sourceImageUrl || b.imageUrl) ? resolveImageUrl(b.imageUrl || b.sourceImageUrl || '') : null;
+
+  // Render the full uploaded photo uncropped at its natural proportions so zero text or graphics get sliced off.
+  const body = photoUrl ? (
+    <div className="relative flex w-full items-center justify-center">
+      <div className="relative mx-auto w-fit max-w-full overflow-hidden rounded-2xl sm:rounded-3xl ring-1 ring-black/10 dark:ring-white/15 shadow-[0_14px_38px_-14px_rgba(15,23,42,0.28)]">
+        <img
+          src={photoUrl}
+          alt={label}
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+          draggable={false}
+          onError={() => setBroken(true)}
+          className="block max-h-[260px] w-auto max-w-full object-contain sm:max-h-[360px] lg:max-h-[410px]"
+        />
+        {onZoom && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onZoom(photoUrl, label);
+            }}
+            aria-label={`View full image: ${label}`}
+            title="View full image"
+            className="absolute right-2.5 top-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/75 border border-white/20"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+    </div>
+  ) : (
+    <div className="aspect-[16/9] w-full overflow-hidden rounded-2xl sm:aspect-[7/3] sm:rounded-3xl ring-1 ring-black/5 dark:ring-white/10">
       <TextBanner banner={b} />
-    );
-  const frame =
-    'block aspect-[7/3] w-full overflow-hidden bg-slate-100 dark:bg-neutral-900 sm:rounded-3xl sm:ring-1 sm:ring-black/5 sm:dark:ring-white/10';
-  const clickable = `${frame} transition-shadow hover:shadow-card-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300/60`;
+    </div>
+  );
+
+  const clickable = 'block w-full focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300/60 rounded-2xl sm:rounded-3xl';
   const link = bannerLink(b.linkUrl);
   if (link.href) {
     return (
@@ -107,26 +130,31 @@ const Slide: React.FC<{ banner: Banner; eager: boolean }> = ({ banner: b, eager 
       </Link>
     );
   }
-  return <div className={frame}>{body}</div>;
+  return <div className="block w-full">{body}</div>;
 };
 
 const AUTO_MS = 5000;
 
 /**
- * The admin's banners as a strip under the menu bar, one banner per page on every screen (swipe on
- * phones, arrows on computers). Phones: edge to edge with square corners (the client's layout);
- * larger screens: a rounded card the full width of the page. Always the photo's own 7 : 3 shape
- * (the frame the admin sets with "Adjust"), so it fits exactly. Moves on its own every 5 s, but
- * not while hovered, touched or focused.
+ * Promo banners uploaded by the admin: renders each uploaded photo in full (zero cropping,
+ * natural proportions, plus optional click-to-enlarge full-image preview).
  */
-export const HomeBanners: React.FC<{ banners: Banner[] }> = ({ banners }) => {
+export const HomeBanners: React.FC<{ banners: Banner[]; inHero?: boolean }> = ({ banners, inHero = false }) => {
   const trackRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const [pages, setPages] = useState(1);
+  const [zoomed, setZoomed] = useState<{ url: string; label: string } | null>(null);
   const pageRef = useRef(0);
   const pausedUntil = useRef(0);
   const hovered = useRef(false);
   const count = banners.length;
+
+  useEffect(() => {
+    if (!zoomed) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setZoomed(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoomed]);
 
   const slideLeft = (i: number) => {
     const el = trackRef.current;
@@ -178,13 +206,13 @@ export const HomeBanners: React.FC<{ banners: Banner[] }> = ({ banners }) => {
   }, [measure, count]);
 
   useEffect(() => {
-    if (pages <= 1 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (pages <= 1 || zoomed || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const id = setInterval(() => {
       if (hovered.current || document.hidden || Date.now() < pausedUntil.current) return;
       goTo((pageRef.current + 1) % pages);
     }, AUTO_MS);
     return () => clearInterval(id);
-  }, [pages, goTo]);
+  }, [pages, zoomed, goTo]);
 
   if (!count) return null;
   const hold = () => {
@@ -195,7 +223,7 @@ export const HomeBanners: React.FC<{ banners: Banner[] }> = ({ banners }) => {
     <section
       aria-roledescription="carousel"
       aria-label="Offers"
-      className="mx-auto w-full max-w-7xl pb-3 sm:px-6 sm:pb-5 sm:pt-5 lg:px-8"
+      className={inHero ? 'w-full' : 'mx-auto w-full max-w-7xl px-4 pb-3 sm:px-6 sm:pb-5 sm:pt-5 lg:px-8'}
     >
       <div
         className="relative"
@@ -218,9 +246,9 @@ export const HomeBanners: React.FC<{ banners: Banner[] }> = ({ banners }) => {
               role="group"
               aria-roledescription="slide"
               aria-label={`${i + 1} of ${count}`}
-              className="w-full shrink-0 snap-start"
+              className="w-full shrink-0 snap-start flex items-center justify-center"
             >
-              <Slide banner={b} eager={i < 2} />
+              <Slide banner={b} eager={i < 2} onZoom={(url, label) => setZoomed({ url, label })} />
             </div>
           ))}
         </div>
@@ -234,7 +262,7 @@ export const HomeBanners: React.FC<{ banners: Banner[] }> = ({ banners }) => {
                 goTo((page - 1 + pages) % pages);
               }}
               aria-label="Previous offer"
-              className="absolute -left-4 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-ink shadow-md transition hover:bg-slate-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white lg:flex"
+              className="absolute left-2.5 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/50 text-white backdrop-blur-md shadow-md transition hover:scale-105 hover:bg-black/75 sm:flex"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -245,7 +273,7 @@ export const HomeBanners: React.FC<{ banners: Banner[] }> = ({ banners }) => {
                 goTo((page + 1) % pages);
               }}
               aria-label="Next offer"
-              className="absolute -right-4 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-ink shadow-md transition hover:bg-slate-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white lg:flex"
+              className="absolute right-2.5 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/50 text-white backdrop-blur-md shadow-md transition hover:scale-105 hover:bg-black/75 sm:flex"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -254,7 +282,7 @@ export const HomeBanners: React.FC<{ banners: Banner[] }> = ({ banners }) => {
       </div>
 
       {pages > 1 && (
-        <div className="mt-2 flex justify-center">
+        <div className="mt-2.5 flex justify-center">
           {Array.from({ length: pages }).map((_, i) => (
             <button
               key={i}
@@ -269,11 +297,37 @@ export const HomeBanners: React.FC<{ banners: Banner[] }> = ({ banners }) => {
             >
               <span
                 className={`block h-1.5 rounded-full transition-all ${
-                  i === page ? 'w-5 bg-amber-500' : 'w-1.5 bg-slate-300 dark:bg-neutral-700'
+                  i === page ? 'w-6 bg-amber-500' : 'w-1.5 bg-slate-300 dark:bg-neutral-700'
                 }`}
               />
             </button>
           ))}
+        </div>
+      )}
+
+      {/* Full-screen lightbox preview of the uploaded image */}
+      {zoomed && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={zoomed.label}
+          onClick={() => setZoomed(null)}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm animate-fade-in"
+        >
+          <button
+            type="button"
+            onClick={() => setZoomed(null)}
+            aria-label="Close full image view"
+            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={zoomed.url}
+            alt={zoomed.label}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] max-w-[94vw] rounded-2xl object-contain shadow-2xl"
+          />
         </div>
       )}
     </section>
