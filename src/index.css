@@ -710,7 +710,7 @@ img[src*='genie'] {
 }
 
 .ms-cta-enter {
-  animation: msCtaEnter 440ms cubic-bezier(0.22, 1, 0.36, 1) 1560ms both;
+  animation: msCtaEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) 1420ms both;
 }
 
 .ms-arrow-nudge {

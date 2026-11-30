@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, ChevronRight, ShieldCheck, Zap } from 'lucide-react';
 import { GenieMascotSvg } from './GenieMascotSvg';
 
@@ -58,30 +58,43 @@ const HandshakeIcon: React.FC<{ className?: string }> = ({ className = '' }) => 
 
 /**
  * First-visit animated splash screen shown exclusively on mobile web (< lg).
- * Desktop/laptop (>= lg) and the native mobile app remain completely untouched.
+ * Plays the choreographed entrance (~1.9s), then fades out smoothly after 2 seconds
+ * once initial home data is ready (or immediately on tap). Desktop & mobile-app stay untouched.
  */
 export const MobileSplashScreen: React.FC<MobileSplashScreenProps> = ({ isReady, onComplete }) => {
   const uid = useId().replace(/:/g, '');
   const [exiting, setExiting] = useState(false);
-  const [waitingToFinish, setWaitingToFinish] = useState(false);
+  const [minTimeDone, setMinTimeDone] = useState(false);
+  const [tappedEarly, setTappedEarly] = useState(false);
+  const exitedRef = useRef(false);
+  const exitTimerRef = useRef<number | null>(null);
 
-  const triggerExit = () => {
-    if (exiting) return;
+  const triggerExit = useCallback(() => {
+    if (exitedRef.current) return;
+    exitedRef.current = true;
     setExiting(true);
-    window.setTimeout(onComplete, 340);
-  };
+    exitTimerRef.current = window.setTimeout(onComplete, 500);
+  }, [onComplete]);
 
   useEffect(() => {
-    if (waitingToFinish && isReady) {
+    const t = window.setTimeout(() => setMinTimeDone(true), 2000);
+    return () => {
+      window.clearTimeout(t);
+      if (exitTimerRef.current !== null) window.clearTimeout(exitTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if ((minTimeDone || tappedEarly) && isReady) {
       triggerExit();
     }
-  }, [waitingToFinish, isReady]);
+  }, [minTimeDone, tappedEarly, isReady, triggerExit]);
 
   const handleStartClick = () => {
     if (isReady) {
       triggerExit();
     } else {
-      setWaitingToFinish(true);
+      setTappedEarly(true);
     }
   };
 
@@ -90,8 +103,8 @@ export const MobileSplashScreen: React.FC<MobileSplashScreenProps> = ({ isReady,
       role="dialog"
       aria-modal="true"
       aria-label="Welcome to Genie"
-      className={`fixed inset-0 z-50 flex flex-col justify-between overflow-hidden select-none lg:hidden transition-[opacity,transform] duration-300 ease-out ${
-        exiting ? 'opacity-0 scale-[1.04] pointer-events-none' : 'opacity-100 scale-100'
+      className={`fixed inset-0 z-50 flex flex-col justify-between overflow-hidden select-none lg:hidden transition-[opacity,transform] duration-500 ease-out ${
+        exiting ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
       }`}
       style={{
         background:
@@ -391,10 +404,10 @@ export const MobileSplashScreen: React.FC<MobileSplashScreenProps> = ({ isReady,
             <button
               type="button"
               onClick={handleStartClick}
-              disabled={waitingToFinish}
+              disabled={tappedEarly}
               className="group inline-flex items-center gap-3 rounded-full bg-white/15 px-5 py-2 text-[16px] sm:text-[17px] font-bold tracking-tight text-white ring-1 ring-white/30 backdrop-blur-sm shadow-[0_8px_22px_rgba(12,0,40,0.4)] transition active:scale-[0.97] hover:bg-white/20 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300/60"
             >
-              <span>{waitingToFinish ? 'Opening Genie…' : "Let's Get Started"}</span>
+              <span>{tappedEarly ? 'Opening Genie…' : "Let's Get Started"}</span>
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#facc15] text-[#240662] shadow-[0_0_16px_rgba(250,204,21,0.55)] transition-transform group-hover:scale-105">
                 <ChevronRight className="ms-arrow-nudge h-5 w-5 stroke-[2.8]" aria-hidden="true" />
               </span>
