@@ -52,6 +52,29 @@ const HeroCard: React.FC<{ point: (typeof HERO_POINTS)[number]; className?: stri
   );
 };
 
+/** Cycling device category word inside the hero headline. */
+const RotatingDeviceWord: React.FC<{ wordIdx: number }> = ({ wordIdx }) => (
+  <span className="-mb-[0.18em] inline-grid whitespace-nowrap">
+    {HERO_WORDS.map((word, i) => {
+      const state =
+        i === wordIdx
+          ? 'opacity-100 translate-y-0 duration-300 delay-200'
+          : i === (wordIdx + HERO_WORDS.length - 1) % HERO_WORDS.length
+            ? 'opacity-0 -translate-y-2 duration-200'
+            : 'opacity-0 translate-y-2 duration-0';
+      return (
+        <span
+          key={word}
+          aria-hidden={i !== wordIdx}
+          className={`col-start-1 row-start-1 justify-self-start bg-gradient-to-r from-amber-500 via-pink-500 to-violet-600 bg-clip-text pb-[0.18em] text-transparent transition-[opacity,transform] ease-out motion-reduce:transition-none ${state}`}
+        >
+          {word}
+        </span>
+      );
+    })}
+  </span>
+);
+
 const WHY = [
   { icon: Truck, title: 'Collected from your door', text: 'Pick a slot. A verified Genie agent comes to your home or office anywhere in Tamil Nadu.' },
   { icon: ShieldCheck, title: 'The quote is the price', text: "Answer honestly and the price you see online is the price you're paid. No haggling at the door." },
@@ -109,50 +132,68 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="space-y-14 pb-20 sm:space-y-20">
-      {/* 1. Unified Catchy Hero Showcase + Full Uploaded Banners */}
-      <section className="relative overflow-hidden border-b border-slate-200/70 bg-white bg-[radial-gradient(ellipse_at_top_right,_rgba(251,191,36,0.2),_transparent_52%),radial-gradient(ellipse_at_bottom_left,_rgba(236,72,153,0.1),_transparent_48%),radial-gradient(ellipse_at_center,_rgba(139,92,246,0.08),_transparent_65%)] dark:border-neutral-900 dark:bg-[#06040d] dark:bg-[radial-gradient(ellipse_at_top_right,_rgba(251,191,36,0.12),_transparent_52%),radial-gradient(ellipse_at_bottom_left,_rgba(139,92,246,0.18),_transparent_55%)]">
-        {/* Ambient corner glow */}
+      {/* 1A. Mobile & Tablet Hero (< lg): keeps the exact original mobile-first layout untouched */}
+      <div className="lg:hidden">
+        <HomeBanners banners={banners} />
+        <section className="border-b border-slate-100 bg-gradient-to-br from-amber-50 via-white to-violet-50 dark:border-neutral-900 dark:from-neutral-950 dark:via-black dark:to-neutral-950">
+          <div className="mx-auto max-w-7xl px-4 pb-6 pt-5 sm:px-6 sm:py-16">
+            <p className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-white px-3 py-1 text-xs font-semibold text-amber-700 dark:border-amber-400/20 dark:bg-neutral-900 dark:text-amber-300">
+              <MapPin className="h-3.5 w-3.5" /> Free doorstep pickup across Tamil Nadu
+            </p>
+            <h1 className="mt-3 text-[2rem] font-bold leading-[1.1] tracking-tight text-ink dark:text-white sm:mt-4 sm:text-5xl">
+              Sell your old <RotatingDeviceWord wordIdx={wordIdx} />
+              <br />
+              for cash.
+            </h1>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-600 dark:text-neutral-300 sm:mt-4 sm:text-base">
+              Get your exact price in 60 seconds, a free pickup from your door, and payment before our agent leaves.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2.5 sm:mt-7 sm:gap-3">
+              <Link to="/sell" className="btn-genie !px-5 !py-3 !text-base sm:!px-6 sm:!py-3.5">
+                Get your price <ArrowRight className="h-5 w-5" />
+              </Link>
+              <Link to="/track" className="btn-ghost !px-4 sm:!px-5">
+                Track a pickup
+              </Link>
+            </div>
+            {/* Tablets: the three promises as a compact row (hidden on phones so Sell Mobile/Laptop stay on screen 1) */}
+            <ul className="mt-7 hidden grid-cols-3 gap-2 sm:grid">
+              {HERO_POINTS.map((p) => (
+                <li key={p.title} className="flex flex-col items-center gap-1.5 rounded-2xl border border-white/70 bg-white/70 px-2 py-3 text-center backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/70">
+                  <span className={`flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br ${p.tone} text-white`}>
+                    <p.icon className="h-4 w-4" />
+                  </span>
+                  <span className="text-[11px] font-semibold leading-tight text-ink dark:text-white">{p.title}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      </div>
+
+      {/* 1B. Laptop & Desktop Hero (>= lg): catchy unified above-the-fold showcase + full uploaded banner */}
+      <section className="relative hidden overflow-hidden border-b border-slate-200/70 bg-white bg-[radial-gradient(ellipse_at_top_right,_rgba(251,191,36,0.2),_transparent_52%),radial-gradient(ellipse_at_bottom_left,_rgba(236,72,153,0.1),_transparent_48%),radial-gradient(ellipse_at_center,_rgba(139,92,246,0.08),_transparent_65%)] dark:border-neutral-900 dark:bg-[#06040d] dark:bg-[radial-gradient(ellipse_at_top_right,_rgba(251,191,36,0.12),_transparent_52%),radial-gradient(ellipse_at_bottom_left,_rgba(139,92,246,0.18),_transparent_55%)] lg:block !mt-0">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-gradient-to-br from-amber-300/25 via-pink-400/20 to-violet-500/25 blur-3xl dark:from-amber-400/15 dark:to-violet-600/20"
         />
 
-        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-6 px-4 pb-8 pt-4 sm:gap-10 sm:px-6 sm:py-12 lg:grid-cols-12 lg:px-8 lg:py-14">
-          {/* Headline, promise pills & CTAs */}
-          <div className="order-2 lg:order-1 lg:col-span-6">
+        <div className="relative mx-auto grid max-w-7xl grid-cols-12 items-center gap-10 px-8 py-14">
+          {/* Left: Headline, CTAs & 3 promises */}
+          <div className="col-span-6">
             <p className="inline-flex items-center gap-2 rounded-full border border-amber-300/60 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-amber-800 shadow-xs backdrop-blur dark:border-amber-400/25 dark:bg-neutral-900/90 dark:text-amber-300">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
               <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-500" />
               <span>Free doorstep pickup across all 38 Tamil Nadu districts</span>
             </p>
 
-            <h1 className="mt-4 text-[2rem] font-extrabold leading-[1.08] tracking-tight text-ink dark:text-white sm:text-5xl lg:text-[3.3rem]">
-              Turn your old{' '}
-              {/* All words share one slot sized by the longest, so the headline never re-wraps */}
-              <span className="-mb-[0.18em] inline-grid whitespace-nowrap">
-                {HERO_WORDS.map((word, i) => {
-                  const state =
-                    i === wordIdx
-                      ? 'opacity-100 translate-y-0 duration-300 delay-200'
-                      : i === (wordIdx + HERO_WORDS.length - 1) % HERO_WORDS.length
-                        ? 'opacity-0 -translate-y-2 duration-200'
-                        : 'opacity-0 translate-y-2 duration-0';
-                  return (
-                    <span
-                      key={word}
-                      aria-hidden={i !== wordIdx}
-                      className={`col-start-1 row-start-1 justify-self-start bg-gradient-to-r from-amber-500 via-pink-500 to-violet-600 bg-clip-text pb-[0.18em] text-transparent transition-[opacity,transform] ease-out motion-reduce:transition-none ${state}`}
-                    >
-                      {word}
-                    </span>
-                  );
-                })}
-              </span>
+            <h1 className="mt-4 text-5xl font-extrabold leading-[1.08] tracking-tight text-ink dark:text-white xl:text-[3.3rem]">
+              Turn your old <RotatingDeviceWord wordIdx={wordIdx} />
               <br />
               into instant cash.
             </h1>
 
-            <p className="mt-3.5 max-w-lg text-sm leading-relaxed text-slate-600 dark:text-neutral-300 sm:text-base">
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-600 dark:text-neutral-300">
               Get a locked-in price in 60 seconds, a free pickup right from your door, and instant payment by UPI, bank transfer, or cash before our agent leaves.
             </p>
 
@@ -165,30 +206,29 @@ export const HomePage: React.FC = () => {
               </Link>
             </div>
 
-            {/* 3 crisp promises always visible across mobile, tablet & desktop */}
-            <ul className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
+            <ul className="mt-7 grid grid-cols-3 gap-3">
               {HERO_POINTS.map((p) => (
                 <li
                   key={p.title}
-                  className="flex flex-col sm:flex-row items-center sm:items-start gap-2 rounded-2xl border border-slate-200/80 bg-white/85 px-2.5 py-2.5 text-center sm:text-left shadow-xs backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/80"
+                  className="flex items-start gap-2 rounded-2xl border border-slate-200/80 bg-white/85 px-3 py-2.5 shadow-xs backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/80"
                 >
                   <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${p.tone} text-white shadow-sm`}>
                     <p.icon className="h-4 w-4" />
                   </span>
                   <span className="min-w-0">
                     <span className="block text-xs font-bold leading-tight text-ink dark:text-white">{p.title}</span>
-                    <span className="mt-0.5 hidden sm:block text-[11px] leading-tight text-slate-500 dark:text-neutral-400">{p.sub}</span>
+                    <span className="mt-0.5 block text-[11px] leading-tight text-slate-500 dark:text-neutral-400">{p.sub}</span>
                   </span>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Right visual showcase: full uncropped uploaded banners or interactive 3D device stage */}
-          <div className="order-1 lg:order-2 lg:col-span-6">
+          {/* Right: Full uncropped uploaded banner showcase (or 3D device stage when no banner) */}
+          <div className="col-span-6">
             {banners.length > 0 ? (
               <div className="space-y-3">
-                <div className="relative rounded-3xl bg-gradient-to-br from-amber-400/20 via-pink-500/15 to-violet-600/20 p-2 sm:p-3 ring-1 ring-amber-400/30 dark:ring-violet-500/25 shadow-[0_24px_60px_-15px_rgba(124,58,237,0.22)]">
+                <div className="relative rounded-3xl bg-gradient-to-br from-amber-400/20 via-pink-500/15 to-violet-600/20 p-3 ring-1 ring-amber-400/30 dark:ring-violet-500/25 shadow-[0_24px_60px_-15px_rgba(124,58,237,0.22)]">
                   <HomeBanners banners={banners} inHero />
                 </div>
                 <div className="flex items-center justify-center gap-2 text-[11px] font-medium text-slate-500 dark:text-neutral-400">
@@ -197,7 +237,7 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <div className="relative hidden h-[440px] lg:block" aria-hidden="true">
+              <div className="relative h-[440px]" aria-hidden="true">
                 <HeroDeviceStage kinds={HERO_ART} index={wordIdx} />
                 <HeroCard point={HERO_POINTS[0]} className="left-0 top-6" delay="0.4s" />
                 <HeroCard point={HERO_POINTS[1]} className="bottom-2 right-0" delay="0.9s" />

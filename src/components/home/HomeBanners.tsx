@@ -69,52 +69,70 @@ const TextBanner: React.FC<{ banner: Banner }> = ({ banner: b }) => {
   );
 };
 
-const Slide: React.FC<{ banner: Banner; eager: boolean; onZoom?: (url: string, label: string) => void }> = ({
-  banner: b,
-  eager,
-  onZoom,
-}) => {
+const Slide: React.FC<{
+  banner: Banner;
+  eager: boolean;
+  inHero?: boolean;
+  onZoom?: (url: string, label: string) => void;
+}> = ({ banner: b, eager, inHero = false, onZoom }) => {
   const [broken, setBroken] = useState(false);
   const label = b.title?.trim() || b.tag?.trim() || 'Genie offer';
   const photoUrl = !broken && (b.sourceImageUrl || b.imageUrl) ? resolveImageUrl(b.imageUrl || b.sourceImageUrl || '') : null;
 
-  // Render the full uploaded photo uncropped at its natural proportions so zero text or graphics get sliced off.
+  // Mobile/tablet (inHero=false) preserves the original edge-to-edge full-width layout while keeping
+  // full uploaded image proportions cleanly visible (h-auto object-contain).
+  // Desktop Hero (inHero=true) hugs the natural poster shape cleanly and adds a full-screen expand button.
   const body = photoUrl ? (
-    <div className="relative flex w-full items-center justify-center">
-      <div className="relative mx-auto w-fit max-w-full overflow-hidden rounded-2xl sm:rounded-3xl ring-1 ring-black/10 dark:ring-white/15 shadow-[0_14px_38px_-14px_rgba(15,23,42,0.28)]">
-        <img
-          src={photoUrl}
-          alt={label}
-          loading={eager ? 'eager' : 'lazy'}
-          decoding="async"
-          draggable={false}
-          onError={() => setBroken(true)}
-          className="block max-h-[260px] w-auto max-w-full object-contain sm:max-h-[360px] lg:max-h-[410px]"
-        />
-        {onZoom && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onZoom(photoUrl, label);
-            }}
-            aria-label={`View full image: ${label}`}
-            title="View full image"
-            className="absolute right-2.5 top-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/75 border border-white/20"
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-          </button>
-        )}
+    inHero ? (
+      <div className="relative flex w-full items-center justify-center">
+        <div className="relative mx-auto w-fit max-w-full overflow-hidden rounded-3xl ring-1 ring-black/10 dark:ring-white/15 shadow-[0_14px_38px_-14px_rgba(15,23,42,0.28)]">
+          <img
+            src={photoUrl}
+            alt={label}
+            loading={eager ? 'eager' : 'lazy'}
+            decoding="async"
+            draggable={false}
+            onError={() => setBroken(true)}
+            className="block max-h-[410px] w-auto max-w-full object-contain"
+          />
+          {onZoom && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onZoom(photoUrl, label);
+              }}
+              aria-label={`View full image: ${label}`}
+              title="View full image"
+              className="absolute right-2.5 top-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/75 border border-white/20"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
-    </div>
+    ) : (
+      <img
+        src={photoUrl}
+        alt={label}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        draggable={false}
+        onError={() => setBroken(true)}
+        className="block h-auto w-full object-contain"
+      />
+    )
   ) : (
-    <div className="aspect-[16/9] w-full overflow-hidden rounded-2xl sm:aspect-[7/3] sm:rounded-3xl ring-1 ring-black/5 dark:ring-white/10">
+    <div className="aspect-[7/3] w-full">
       <TextBanner banner={b} />
     </div>
   );
 
-  const clickable = 'block w-full focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300/60 rounded-2xl sm:rounded-3xl';
+  const frame = inHero
+    ? 'block w-full rounded-3xl'
+    : 'block w-full overflow-hidden bg-slate-100 dark:bg-neutral-900 sm:rounded-3xl sm:ring-1 sm:ring-black/5 sm:dark:ring-white/10';
+  const clickable = `${frame} transition-shadow hover:shadow-card-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300/60`;
   const link = bannerLink(b.linkUrl);
   if (link.href) {
     return (
@@ -130,7 +148,7 @@ const Slide: React.FC<{ banner: Banner; eager: boolean; onZoom?: (url: string, l
       </Link>
     );
   }
-  return <div className="block w-full">{body}</div>;
+  return <div className={frame}>{body}</div>;
 };
 
 const AUTO_MS = 5000;
@@ -223,7 +241,7 @@ export const HomeBanners: React.FC<{ banners: Banner[]; inHero?: boolean }> = ({
     <section
       aria-roledescription="carousel"
       aria-label="Offers"
-      className={inHero ? 'w-full' : 'mx-auto w-full max-w-7xl px-4 pb-3 sm:px-6 sm:pb-5 sm:pt-5 lg:px-8'}
+      className={inHero ? 'w-full' : 'mx-auto w-full max-w-7xl pb-3 sm:px-6 sm:pb-5 sm:pt-5 lg:px-8'}
     >
       <div
         className="relative"
@@ -248,7 +266,7 @@ export const HomeBanners: React.FC<{ banners: Banner[]; inHero?: boolean }> = ({
               aria-label={`${i + 1} of ${count}`}
               className="w-full shrink-0 snap-start flex items-center justify-center"
             >
-              <Slide banner={b} eager={i < 2} onZoom={(url, label) => setZoomed({ url, label })} />
+              <Slide banner={b} eager={i < 2} inHero={inHero} onZoom={(url, label) => setZoomed({ url, label })} />
             </div>
           ))}
         </div>
