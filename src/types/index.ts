@@ -78,9 +78,12 @@ export interface CustomerReview {
   rating: number;
   comment: string;
   deviceModel: string;
-  type: 'sell' | 'buy';
+  amount?: number;
+  date?: string;
+  verified?: boolean;
+  type?: 'sell' | 'buy' | 'SELL' | 'BUY';
   avatarUrl?: string;
-  createdAt: string;
+  createdAt?: string;
 }
 
 export interface RefurbishedProduct {

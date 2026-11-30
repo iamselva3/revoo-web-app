@@ -93,6 +93,46 @@ const SectionHeader: React.FC<{ title: string; subtitle?: string; action?: React
   </div>
 );
 
+const ReviewCard: React.FC<{ review: CustomerReview }> = ({ review }) => {
+  const name = review.customerName || 'Verified customer';
+  return (
+    <figure className="surface flex w-[295px] shrink-0 flex-col justify-between gap-4 p-5 sm:w-[345px] lg:w-[375px]">
+      <div>
+        <div className="flex gap-0.5" aria-label={`${review.rating || 5} out of 5 stars`}>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Star
+              key={i}
+              className={`h-4 w-4 ${i < (review.rating || 5) ? 'fill-amber-400 text-amber-400' : 'text-slate-200 dark:text-neutral-800'}`}
+            />
+          ))}
+        </div>
+        <blockquote className="mt-3 text-sm leading-relaxed text-slate-700 dark:text-neutral-300">
+          “{review.comment}”
+        </blockquote>
+      </div>
+      <figcaption className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs dark:border-neutral-900">
+        <span className="flex min-w-0 items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-pink-500 text-xs font-bold text-white">
+            {name.charAt(0).toUpperCase()}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate font-semibold text-ink dark:text-white">{name}</span>
+            <span className="block truncate text-slate-500 dark:text-neutral-500">{review.city || 'Tamil Nadu'}</span>
+          </span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="block font-medium text-slate-700 dark:text-neutral-300">{review.deviceModel}</span>
+          {review.amount ? (
+            <span className="block font-semibold text-emerald-600 dark:text-emerald-400">
+              ₹{Number(review.amount).toLocaleString('en-IN')} paid
+            </span>
+          ) : null}
+        </span>
+      </figcaption>
+    </figure>
+  );
+};
+
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const { setIsPageLoading } = usePageLoading();
@@ -335,42 +375,23 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. Reviews */}
+      {/* 5. Reviews Marquee */}
       {reviews.length > 0 && (
         <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeader title="Loved by sellers across Tamil Nadu" subtitle="Real feedback from Genie customers." />
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {reviews.slice(0, 3).map((r, idx) => {
-              const name = r.customerName || 'Verified customer';
-              const amount = (r as any).amount;
-              return (
-                <figure key={r._id || `review-${idx}`} className="surface flex flex-col justify-between gap-4 p-5">
-                  <div>
-                    <div className="flex gap-0.5" aria-label={`${r.rating || 5} out of 5 stars`}>
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star key={i} className={`h-4 w-4 ${i < (r.rating || 5) ? 'fill-amber-400 text-amber-400' : 'text-slate-200 dark:text-neutral-800'}`} />
-                      ))}
-                    </div>
-                    <blockquote className="mt-3 text-sm leading-relaxed text-slate-700 dark:text-neutral-300">“{r.comment}”</blockquote>
-                  </div>
-                  <figcaption className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs dark:border-neutral-900">
-                    <span className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-pink-500 text-xs font-bold text-white">
-                        {name.charAt(0).toUpperCase()}
-                      </span>
-                      <span>
-                        <span className="block font-semibold text-ink dark:text-white">{name}</span>
-                        <span className="block text-slate-500 dark:text-neutral-500">{r.city || 'Tamil Nadu'}</span>
-                      </span>
-                    </span>
-                    <span className="text-right">
-                      <span className="block font-medium text-slate-700 dark:text-neutral-300">{r.deviceModel}</span>
-                      {amount && <span className="block font-semibold text-emerald-600 dark:text-emerald-400">₹{Number(amount).toLocaleString('en-IN')} paid</span>}
-                    </span>
-                  </figcaption>
-                </figure>
-              );
-            })}
+          <div className="genie-marquee-container genie-marquee-mask relative overflow-hidden py-1">
+            <div className="genie-marquee-track">
+              <div className="flex shrink-0 gap-4 pr-4 sm:gap-5 sm:pr-5">
+                {reviews.map((r, idx) => (
+                  <ReviewCard key={r._id || `review-${idx}`} review={r} />
+                ))}
+              </div>
+              <div className="genie-marquee-clone flex shrink-0 gap-4 pr-4 sm:gap-5 sm:pr-5" aria-hidden="true">
+                {reviews.map((r, idx) => (
+                  <ReviewCard key={`dup-${r._id || idx}`} review={r} />
+                ))}
+              </div>
+            </div>
           </div>
         </section>
       )}

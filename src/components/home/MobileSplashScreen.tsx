@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, ChevronRight, ShieldCheck, Zap } from 'lucide-react';
-import { GenieMascotSvg } from './GenieMascotSvg';
 
 interface MobileSplashScreenProps {
   /** Whether initial home data has finished loading underneath. */
@@ -150,9 +149,49 @@ export const MobileSplashScreen: React.FC<MobileSplashScreenProps> = ({ isReady,
           />
 
           {/* Genie Mascot Character Rising from Small to High */}
-          <div className="ms-genie-stage relative w-full max-w-[270px] sm:max-w-[300px]">
-            <div className="ms-genie-float">
-              <GenieMascotSvg className="mx-auto h-auto max-h-[30dvh] w-full drop-shadow-[0_14px_26px_rgba(12,0,40,0.45)]" />
+          <div className="ms-genie-stage relative w-full max-w-[295px] sm:max-w-[325px]">
+            {/* Warm golden halo behind Genie & phone */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute right-2 top-[22%] h-36 w-36 rounded-full opacity-65 blur-2xl"
+              style={{ background: 'radial-gradient(circle, rgba(251,191,36,0.45) 0%, transparent 72%)' }}
+            />
+
+            {/* Back golden magic ribbon sweeping subtly behind upper shoulders */}
+            <svg
+              viewBox="0 0 360 330"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+            >
+              <defs>
+                <linearGradient id={`orbit-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#fde047" stopOpacity="0" />
+                  <stop offset="40%" stopColor="#fde047" stopOpacity="0.9" />
+                  <stop offset="75%" stopColor="#fb923c" stopOpacity="0.8" />
+                  <stop offset="100%" stopColor="#fde047" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                className="ms-magic-ribbon-back"
+                pathLength={1}
+                d="M 295 148 C 330 192, 92 206, 48 162 C 18 130, 102 104, 175 122"
+                fill="none"
+                stroke={`url(#orbit-${uid})`}
+                strokeWidth="5.5"
+                strokeLinecap="round"
+                filter="drop-shadow(0 0 8px rgba(250,204,21,0.75))"
+              />
+            </svg>
+
+            <div className="ms-genie-float relative z-10">
+              <img
+                src="/splash/genie-mascot.webp"
+                alt="Genie mascot holding smartphone"
+                loading="eager"
+                decoding="async"
+                draggable={false}
+                className="mx-auto h-auto max-h-[32dvh] w-full object-contain drop-shadow-[0_14px_26px_rgba(12,0,40,0.45)]"
+              />
             </div>
           </div>
         </div>
@@ -221,7 +260,7 @@ export const MobileSplashScreen: React.FC<MobileSplashScreenProps> = ({ isReady,
           </div>
 
           {/* Tagline + Animated Golden Curved Smile */}
-          <div className="ms-fade-up mt-1 flex flex-col items-center" style={{ ['--ms-d' as any]: '920ms' }}>
+          <div className="ms-fade-up mt-1 flex flex-col items-center" style={{ ['--ms-d' as any]: '680ms' }}>
             <p className="text-[15px] sm:text-[17px] font-bold tracking-tight text-white">
               Sell Smart. <span className="text-[#facc15]">Get More.</span>
             </p>
@@ -238,7 +277,7 @@ export const MobileSplashScreen: React.FC<MobileSplashScreenProps> = ({ isReady,
                 stroke="#facc15"
                 strokeWidth="3.2"
                 strokeLinecap="round"
-                style={{ ['--ms-d' as any]: '1000ms', ['--ms-dur' as any]: '380ms' }}
+                style={{ ['--ms-d' as any]: '740ms', ['--ms-dur' as any]: '300ms' }}
               />
             </svg>
           </div>
@@ -268,7 +307,7 @@ export const MobileSplashScreen: React.FC<MobileSplashScreenProps> = ({ isReady,
               viewBox="0 0 28 32"
               aria-hidden="true"
               className="ms-badge-pop pointer-events-none absolute -right-5 top-5 h-7 w-7 overflow-visible"
-              style={{ ['--ms-d' as any]: '1280ms' }}
+              style={{ ['--ms-d' as any]: '920ms' }}
             >
               <path d="M 3 8 L 17 2" stroke="#fde047" strokeWidth="3.2" strokeLinecap="round" />
               <path d="M 5 16 L 23 15" stroke="#fde047" strokeWidth="3.2" strokeLinecap="round" />
@@ -277,7 +316,7 @@ export const MobileSplashScreen: React.FC<MobileSplashScreenProps> = ({ isReady,
 
             <div
               className="ms-badge-pop -rotate-3 rounded-lg bg-gradient-to-r from-[#fde047] to-[#facc15] px-3.5 py-1 shadow-[0_6px_16px_rgba(0,0,0,0.3)]"
-              style={{ ['--ms-d' as any]: '1100ms' }}
+              style={{ ['--ms-d' as any]: '780ms' }}
             >
               <span className="block whitespace-nowrap text-[14px] sm:text-[15px] font-extrabold tracking-tight text-[#1f074f]">
                 Used Mobile
@@ -286,7 +325,7 @@ export const MobileSplashScreen: React.FC<MobileSplashScreenProps> = ({ isReady,
 
             <div
               className="ms-badge-pop -mt-1.5 flex items-center gap-1 rounded-xl bg-white px-4 py-1 shadow-[0_10px_22px_rgba(15,0,48,0.45)]"
-              style={{ ['--ms-d' as any]: '1190ms' }}
+              style={{ ['--ms-d' as any]: '840ms' }}
             >
               <ArrowRight className="h-4 w-4 stroke-[3] text-[#4c1d95]" aria-hidden="true" />
               <span className="text-[22px] sm:text-[24px] font-black leading-none tracking-tight text-[#3b0764]">
@@ -308,7 +347,7 @@ export const MobileSplashScreen: React.FC<MobileSplashScreenProps> = ({ isReady,
                 stroke="#facc15"
                 strokeWidth="4.2"
                 strokeLinecap="round"
-                style={{ ['--ms-d' as any]: '1280ms', ['--ms-dur' as any]: '380ms' }}
+                style={{ ['--ms-d' as any]: '920ms', ['--ms-dur' as any]: '280ms' }}
               />
               <path
                 className="ms-badge-pop"
@@ -318,7 +357,7 @@ export const MobileSplashScreen: React.FC<MobileSplashScreenProps> = ({ isReady,
                 strokeWidth="4.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                style={{ ['--ms-d' as any]: '1520ms' }}
+                style={{ ['--ms-d' as any]: '1080ms' }}
               />
             </svg>
           </div>
@@ -364,7 +403,7 @@ export const MobileSplashScreen: React.FC<MobileSplashScreenProps> = ({ isReady,
           <div className="relative z-10 mx-auto grid max-w-sm grid-cols-3 items-center divide-x divide-white/25 px-4 pt-1 pb-4 text-center">
             <div
               className="ms-fade-up flex flex-col items-center gap-1 px-1.5"
-              style={{ ['--ms-d' as any]: '1420ms' }}
+              style={{ ['--ms-d' as any]: '960ms' }}
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400/15 text-[#facc15]">
                 <ShieldCheck className="h-6 w-6" strokeWidth={2.1} aria-hidden="true" />
@@ -376,7 +415,7 @@ export const MobileSplashScreen: React.FC<MobileSplashScreenProps> = ({ isReady,
 
             <div
               className="ms-fade-up flex flex-col items-center gap-1 px-1.5"
-              style={{ ['--ms-d' as any]: '1500ms' }}
+              style={{ ['--ms-d' as any]: '1020ms' }}
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400/15 text-[#facc15]">
                 <Zap className="h-6 w-6 fill-[#facc15]" strokeWidth={1.8} aria-hidden="true" />
@@ -388,7 +427,7 @@ export const MobileSplashScreen: React.FC<MobileSplashScreenProps> = ({ isReady,
 
             <div
               className="ms-fade-up flex flex-col items-center gap-1 px-1.5"
-              style={{ ['--ms-d' as any]: '1580ms' }}
+              style={{ ['--ms-d' as any]: '1080ms' }}
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400/15 text-[#facc15]">
                 <HandshakeIcon className="h-6 w-7" />
