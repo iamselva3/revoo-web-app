@@ -195,7 +195,7 @@ export const HomePage: React.FC = () => {
         />
 
         <div className="relative mx-auto grid max-w-7xl grid-cols-12 items-center gap-10 px-8 py-14">
-          {/* Left: Headline, CTAs & 3 promises */}
+          {/* Left: Headline & CTAs */}
           <div className="col-span-6">
             <p className="inline-flex items-center gap-2 rounded-full border border-amber-300/60 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-amber-800 shadow-xs backdrop-blur dark:border-amber-400/25 dark:bg-neutral-900/90 dark:text-amber-300">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
@@ -221,23 +221,6 @@ export const HomePage: React.FC = () => {
                 Track a pickup
               </Link>
             </div>
-
-            <ul className="mt-7 grid grid-cols-3 gap-3">
-              {HERO_POINTS.map((p) => (
-                <li
-                  key={p.title}
-                  className="flex items-start gap-2 rounded-2xl border border-slate-200/80 bg-white/85 px-3 py-2.5 shadow-xs backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/80"
-                >
-                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${p.tone} text-white shadow-sm`}>
-                    <p.icon className="h-4 w-4" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-xs font-bold leading-tight text-ink dark:text-white">{p.title}</span>
-                    <span className="mt-0.5 block text-[11px] leading-tight text-slate-500 dark:text-neutral-400">{p.sub}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
           </div>
 
           {/* Right: Full uncropped uploaded banner showcase (or 3D device stage when no banner) */}
