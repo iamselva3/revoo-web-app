@@ -156,13 +156,13 @@ export const BrandPicker: React.FC<BrandPickerProps> = ({ brands, isLoading, cat
               type="button"
               onClick={() => onSelect(b)}
               title={b.name}
-              className="group flex h-24 sm:h-28 items-center justify-center rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300/40 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700"
+              className="logo-tile group flex h-24 sm:h-28 items-center justify-center rounded-2xl border border-slate-200 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300/40 dark:border-neutral-800 dark:hover:border-neutral-700"
             >
               <BrandLogo
                 name={b.name}
                 slug={b.slug}
                 logoUrl={b.logoUrl}
-                className="h-10 w-auto max-h-12 max-w-[140px] object-contain transition-transform duration-200 group-hover:scale-105"
+                className="h-7 sm:h-8 w-auto max-h-9 max-w-[122px] object-contain transition-transform duration-200 group-hover:scale-105"
               />
             </button>
           ))}

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { resolveImageUrl } from '../../api/client';
 
 interface BrandLogoProps {
@@ -15,20 +15,27 @@ interface BrandLogoProps {
 export const BrandLogo: React.FC<BrandLogoProps> = ({ name, slug = '', logoUrl, className = '' }) => {
   const candidates = useMemo(() => {
     const list: string[] = [];
+    const s = slug.toLowerCase();
+    const cleanUrl = (logoUrl || '').toLowerCase().split('?')[0];
+    const isDefaultSeedLogo = !logoUrl || (s && cleanUrl.endsWith(`/uploads/brands/${s}.png`));
+
+    // Prefer fresh high-resolution bundled logos for default seeded brands (bypasses stale CDN caches)
+    if (s && isDefaultSeedLogo) {
+      list.push(`/uploads/brands/${s}.png?v=2`);
+    }
     if (logoUrl) {
-      // Bundled assets are served same-origin (faster); custom uploads come from the API host
-      if (logoUrl.startsWith('/uploads/')) list.push(logoUrl);
+      if (logoUrl.startsWith('/uploads/')) list.push(`${logoUrl}${logoUrl.includes('?') ? '' : '?v=2'}`);
       list.push(resolveImageUrl(logoUrl));
     }
-    const s = slug.toLowerCase();
     if (s) {
-      list.push(`/uploads/brands/${s}.png`);
-      if (s.includes('-')) list.push(`/uploads/brands/${s.split('-')[0]}.png`);
+      list.push(`/uploads/brands/${s}.png?v=2`);
+      if (s.includes('-')) list.push(`/uploads/brands/${s.split('-')[0]}.png?v=2`);
     }
     return Array.from(new Set(list));
   }, [logoUrl, slug]);
 
   const [index, setIndex] = useState(0);
+  useEffect(() => setIndex(0), [candidates]);
 
   if (index >= candidates.length) {
     return (

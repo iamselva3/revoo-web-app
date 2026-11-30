@@ -355,8 +355,28 @@ img[src*='genie'] {
   .genie-loader-shimmer,
   .genie-sparkle,
   .nav-bar-enter,
-  .nav-sweep-item {
+  .nav-sweep-item,
+  .ms-vortex,
+  .ms-genie-stage,
+  .ms-genie-float,
+  .ms-feather-sway,
+  .ms-genie-wave,
+  .ms-phone-g-glow,
+  .ms-magic-ribbon-back,
+  .ms-magic-ribbon-front,
+  .ms-crescent-draw,
+  .ms-letter-pop,
+  .ms-star-pop,
+  .ms-star-twinkle,
+  .ms-fade-up,
+  .ms-draw-stroke,
+  .ms-phones-enter,
+  .ms-badge-pop,
+  .ms-cash-enter,
+  .ms-cta-enter,
+  .ms-arrow-nudge {
     animation: none !important;
+    stroke-dashoffset: 0 !important;
   }
 }
 
@@ -398,4 +418,301 @@ img[src*='genie'] {
   .nav-sweep-item {
     animation-delay: var(--nav-d-lg, var(--nav-d, 0ms));
   }
+}
+
+/* ------------------------------------------------------------------
+   Mobile-only Welcome Splash Screen Choreography (< lg)
+   ------------------------------------------------------------------ */
+@keyframes msVortexBurst {
+  0% {
+    opacity: 0;
+    transform: scale(0.15) rotate(-40deg);
+  }
+  35% {
+    opacity: 0.95;
+    transform: scale(1.1) rotate(12deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6) rotate(45deg);
+  }
+}
+
+@keyframes msGenieEmerge {
+  0% {
+    opacity: 0;
+    transform: translateY(115px) scale(0.06);
+    filter: blur(8px);
+  }
+  58% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1.06);
+    filter: blur(0);
+  }
+  82% {
+    transform: translateY(4px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes msGenieFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes msFeatherSway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes msHandWave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes msGlowPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scale(1.07);
+    opacity: 1;
+  }
+}
+
+@keyframes msDrawStroke {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes msLetterPop {
+  0% {
+    opacity: 0;
+    transform: translateX(-12px) translateY(16px) scale(0.45) rotate(-8deg);
+    filter: blur(3px);
+  }
+  68% {
+    opacity: 1;
+    transform: translateX(2px) translateY(-3px) scale(1.06) rotate(1deg);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) translateY(0) scale(1) rotate(0deg);
+    filter: blur(0);
+  }
+}
+
+@keyframes msStarPop {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(-90deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.3) rotate(12deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes msFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes msPhonesEnter {
+  0% {
+    opacity: 0;
+    transform: translate(-34px, 26px) scale(0.72) rotate(-8deg);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(3px, -3px) scale(1.03) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes msBadgePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) translateY(12px);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.06) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes msCashEnter {
+  0% {
+    opacity: 0;
+    transform: translate(42px, 34px) scale(0.76) rotate(8deg);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(-3px, -2px) scale(1.03) rotate(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes msCtaEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes msArrowNudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(2.5px);
+  }
+}
+
+@keyframes msStarTwinkleBright {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(0.92) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.14) rotate(12deg);
+  }
+}
+
+.ms-vortex {
+  animation: msVortexBurst 850ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ms-genie-stage {
+  animation: msGenieEmerge 760ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
+  transform-origin: 50% 88%;
+}
+
+.ms-genie-float {
+  animation: msGenieFloat 3.4s ease-in-out 850ms infinite;
+}
+
+.ms-feather-sway {
+  animation: msFeatherSway 2.8s ease-in-out 850ms infinite;
+}
+
+.ms-genie-wave {
+  animation: msHandWave 3.2s ease-in-out 900ms infinite;
+}
+
+.ms-phone-g-glow {
+  animation: msGlowPulse 2.4s ease-in-out 900ms infinite;
+}
+
+.ms-magic-ribbon-back {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: msDrawStroke 640ms cubic-bezier(0.22, 1, 0.36, 1) 160ms forwards;
+}
+
+.ms-magic-ribbon-front {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: msDrawStroke 640ms cubic-bezier(0.22, 1, 0.36, 1) 300ms forwards;
+}
+
+.ms-crescent-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: msDrawStroke 480ms cubic-bezier(0.65, 0, 0.35, 1) 540ms forwards;
+}
+
+.ms-letter-pop {
+  animation: msLetterPop 420ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
+  animation-delay: calc(580ms + var(--ms-i, 0) * 55ms);
+}
+
+.ms-star-pop {
+  animation: msStarPop 420ms cubic-bezier(0.22, 1.25, 0.36, 1) 840ms both;
+}
+
+.ms-star-twinkle {
+  animation: msStarTwinkleBright 2.2s ease-in-out infinite;
+}
+
+.ms-fade-up {
+  animation: msFadeUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--ms-d, 0ms);
+}
+
+.ms-draw-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: msDrawStroke var(--ms-dur, 420ms) cubic-bezier(0.4, 0, 0.2, 1) var(--ms-d, 0ms) forwards;
+}
+
+.ms-phones-enter {
+  animation: msPhonesEnter 500ms cubic-bezier(0.22, 1.1, 0.36, 1) 1020ms both;
+}
+
+.ms-badge-pop {
+  animation: msBadgePop 400ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
+  animation-delay: var(--ms-d, 1120ms);
+}
+
+.ms-cash-enter {
+  animation: msCashEnter 500ms cubic-bezier(0.22, 1.1, 0.36, 1) 1220ms both;
+}
+
+.ms-cta-enter {
+  animation: msCtaEnter 440ms cubic-bezier(0.22, 1, 0.36, 1) 1560ms both;
+}
+
+.ms-arrow-nudge {
+  animation: msArrowNudge 1.5s ease-in-out 2400ms infinite;
 }
