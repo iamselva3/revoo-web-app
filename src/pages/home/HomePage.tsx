@@ -227,7 +227,7 @@ export const HomePage: React.FC = () => {
           <div className="col-span-6">
             {banners.length > 0 ? (
               <div className="space-y-3">
-                <div className="relative rounded-3xl bg-gradient-to-br from-amber-400/20 via-pink-500/15 to-violet-600/20 p-3 ring-1 ring-amber-400/30 dark:ring-violet-500/25 shadow-[0_24px_60px_-15px_rgba(124,58,237,0.22)]">
+                <div className="relative rounded-[28px] bg-gradient-to-br from-amber-400/20 via-pink-500/15 to-violet-600/20 p-1.5 ring-1 ring-amber-400/30 dark:ring-violet-500/25 shadow-[0_24px_60px_-15px_rgba(124,58,237,0.22)]">
                   <HomeBanners banners={banners} inHero />
                 </div>
                 <div className="flex items-center justify-center gap-2 text-[11px] font-medium text-slate-500 dark:text-neutral-400">

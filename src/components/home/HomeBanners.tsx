@@ -75,64 +75,56 @@ const Slide: React.FC<{
   inHero?: boolean;
   onZoom?: (url: string, label: string) => void;
 }> = ({ banner: b, eager, inHero = false, onZoom }) => {
-  const [broken, setBroken] = useState(false);
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
   const label = b.title?.trim() || b.tag?.trim() || 'Genie offer';
-  const photoUrl = !broken && (b.sourceImageUrl || b.imageUrl) ? resolveImageUrl(b.imageUrl || b.sourceImageUrl || '') : null;
+  // Prefer original full sourceImageUrl over Admin's cropped 7:3 imageUrl so posters never lose top/bottom logos or URLs.
+  const rawCandidates = [b.sourceImageUrl?.trim(), b.imageUrl?.trim()].filter(
+    (u, idx, arr): u is string => Boolean(u) && arr.indexOf(u) === idx
+  );
+  const activeRaw = rawCandidates.find((u) => !failedUrls.includes(u)) || '';
+  const photoUrl = activeRaw ? resolveImageUrl(activeRaw) : null;
+  const handleImgError = () => {
+    if (activeRaw) {
+      setFailedUrls((prev) => (prev.includes(activeRaw) ? prev : [...prev, activeRaw]));
+    }
+  };
 
-  // Mobile/tablet (inHero=false) preserves the original edge-to-edge full-width layout while keeping
-  // full uploaded image proportions cleanly visible (h-auto object-contain).
-  // Desktop Hero (inHero=true) hugs the natural poster shape cleanly and adds a full-screen expand button.
-  const body = photoUrl ? (
+  // Both mobile and laptop hero render the full poster edge-to-edge at natural proportions (w-full h-auto),
+  // eliminating blurry top/bottom bars while ensuring zero text or artwork gets cropped.
+  const bannerImg = photoUrl ? (
+    <img
+      src={photoUrl}
+      alt={label}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      draggable={false}
+      onError={handleImgError}
+      className="block h-auto w-full"
+    />
+  ) : null;
+
+  const body = bannerImg ? (
     inHero ? (
-      <div className="relative flex w-full items-center justify-center">
-        <div className="relative mx-auto w-fit max-w-full overflow-hidden rounded-3xl ring-1 ring-black/10 dark:ring-white/15 shadow-[0_14px_38px_-14px_rgba(15,23,42,0.28)]">
-          <img
-            src={photoUrl}
-            alt={label}
-            loading={eager ? 'eager' : 'lazy'}
-            decoding="async"
-            draggable={false}
-            onError={() => setBroken(true)}
-            className="block max-h-[410px] w-auto max-w-full object-contain"
-          />
-          {onZoom && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onZoom(photoUrl, label);
-              }}
-              aria-label={`View full image: ${label}`}
-              title="View full image"
-              className="absolute right-2.5 top-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/75 border border-white/20"
-            >
-              <Maximize2 className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
+      <div className="relative w-full overflow-hidden rounded-3xl ring-1 ring-black/10 dark:ring-white/15 shadow-[0_14px_38px_-14px_rgba(15,23,42,0.28)]">
+        {bannerImg}
+        {onZoom && photoUrl && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onZoom(photoUrl, label);
+            }}
+            aria-label={`View full image: ${label}`}
+            title="View full image"
+            className="absolute right-2.5 top-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/75 border border-white/20"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
     ) : (
-      <div className="relative flex min-h-[215px] w-full items-center justify-center overflow-hidden bg-slate-950/90 sm:min-h-[275px]">
-        <img
-          src={photoUrl}
-          alt=""
-          aria-hidden="true"
-          loading={eager ? 'eager' : 'lazy'}
-          decoding="async"
-          draggable={false}
-          className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-85 blur-2xl"
-        />
-        <img
-          src={photoUrl}
-          alt={label}
-          loading={eager ? 'eager' : 'lazy'}
-          decoding="async"
-          draggable={false}
-          onError={() => setBroken(true)}
-          className="relative z-10 block h-auto max-h-[250px] w-full object-contain sm:max-h-[310px]"
-        />
-      </div>
+      bannerImg
     )
   ) : (
     <div className={inHero ? 'aspect-[7/3] w-full' : 'min-h-[215px] w-full sm:aspect-[16/7]'}>
