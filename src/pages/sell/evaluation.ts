@@ -226,6 +226,8 @@ export const DEVICE_AGE_OPTIONS: Array<{ id: string; label: string; hint?: strin
 export const asksWarranty = (a: EvaluationAnswers) =>
   a.isPhoneWorking === true && a.isTouchscreenWorking === true && a.isDisplayOriginal === true;
 export const underWarranty = (a: EvaluationAnswers) => asksWarranty(a) && a.hasValidWarranty === true;
+/** Phone age ("How old is your phone?") applies only when warranty AND valid bill are both present. */
+export const asksDeviceAge = (a: EvaluationAnswers) => underWarranty(a) && a.hasValidBill === true;
 
 /** Accessories offered: charger and box for everyone, plus the bill for a phone under warranty. */
 export const accessoriesFor = (a: EvaluationAnswers) => (underWarranty(a) ? [...ACCESSORIES, BILL_ACCESSORY] : ACCESSORIES);
@@ -255,8 +257,8 @@ export const isTabComplete = (tab: EvalTabId, a: EvaluationAnswers): boolean => 
     case 'accessories':
       return true; // no issues and no accessories are valid answers
     case 'warranty':
-      // Shown only for a phone under warranty; the phone's age is then required (it changes the price)
-      return !underWarranty(a) || a.deviceAge !== null;
+      // Shown only for a phone under warranty with a valid bill; the phone's age is then required
+      return !asksDeviceAge(a) || a.deviceAge !== null;
   }
 };
 
@@ -264,14 +266,13 @@ export const isTabComplete = (tab: EvalTabId, a: EvaluationAnswers): boolean => 
  * Pages that apply, like turncash:
  * - a phone that doesn't power on: only the first question, then the price;
  * - otherwise overall, physical, functional issues, then accessories (always the 4th page);
- * - the Warranty page (phone age) last, only while a warranty is possible (dropped once the
- *   touchscreen doesn't work, the display isn't original or the customer says there's no warranty).
+ * - the Warranty page (phone age) last, only when the phone is under warranty AND the customer
+ *   has a valid bill (otherwise "No valid warranty" already applies and phone age isn't asked).
  */
 export const applicableTabs = (a: EvaluationAnswers): EvalTabId[] => {
   if (a.isPhoneWorking === false) return ['overall'];
-  const noWarranty = a.isTouchscreenWorking === false || a.isDisplayOriginal === false || a.hasValidWarranty === false;
   const pages: EvalTabId[] = ['overall', 'physical', 'functional', 'accessories'];
-  return noWarranty ? pages : [...pages, 'warranty'];
+  return asksDeviceAge(a) ? [...pages, 'warranty'] : pages;
 };
 
 export interface SummaryGroup {
@@ -303,7 +304,7 @@ export const buildSummary = (a: EvaluationAnswers, modelName?: string): SummaryG
   const accessories = a.isPhoneWorking === false ? [] : accessoriesFor(a).filter((x) => a[x.key]).map((x) => x.label);
   if (accessories.length) groups.push({ title: 'Accessories', items: accessories });
 
-  const age = underWarranty(a) ? DEVICE_AGE_OPTIONS.find((o) => o.id === a.deviceAge)?.label : undefined;
+  const age = asksDeviceAge(a) ? DEVICE_AGE_OPTIONS.find((o) => o.id === a.deviceAge)?.label : undefined;
   if (age) groups.push({ title: 'Warranty', items: [`Device age: ${age}`] });
 
   return groups;
@@ -346,7 +347,7 @@ export const buildConditionPayload = (a: EvaluationAnswers) => {
     bill_same_imei: hasValidBill,
     box_same_imei: working && a.hasOriginalBox,
     original_charger: working && a.hasOriginalCharger,
-    // Only sent when the age question was shown (valid warranty), so a stale answer never changes the price
-    deviceAge: underWarranty(a) ? a.deviceAge || undefined : undefined,
+    // Only sent when the age question applies (valid warranty + valid bill), so a stale answer never changes the price
+    deviceAge: asksDeviceAge(a) ? a.deviceAge || undefined : undefined,
   };
 };

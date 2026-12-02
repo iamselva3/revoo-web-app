@@ -5,9 +5,9 @@ import {
   HardwareFaultKey,
   PHYSICAL_SECTIONS,
   SCREENING_QUESTIONS,
+  asksDeviceAge,
   emptyAnswers,
   functionalIssuesFor,
-  underWarranty,
 } from '../pages/sell/evaluation';
 
 /**
@@ -38,7 +38,11 @@ export const answersFromCondition = (c: any): EvaluationAnswers => {
   a.hasOriginalCharger = c.hasOriginalCharger === true;
   a.hasOriginalBox = c.hasOriginalBox === true;
   a.hasValidBill = c.hasValidBill === true;
-  a.deviceAge = DEVICE_AGE_OPTIONS.some((o) => o.id === c.deviceAge) ? c.deviceAge : underWarranty(a) ? 'ABOVE_11_MONTHS' : null;
+  a.deviceAge = asksDeviceAge(a)
+    ? DEVICE_AGE_OPTIONS.some((o) => o.id === c.deviceAge)
+      ? c.deviceAge
+      : 'ABOVE_11_MONTHS'
+    : null;
   return a;
 };
 
@@ -76,7 +80,7 @@ export const answerDiffs = (customer: EvaluationAnswers, partner: EvaluationAnsw
     const p = Boolean(partner[acc.key]);
     if (c !== p) diffs.push({ question: acc.label, customer: c ? 'Included' : 'Not included', partner: p ? 'Included' : 'Not included' });
   }
-  if (underWarranty(partner) && customer.deviceAge !== partner.deviceAge) {
+  if (asksDeviceAge(partner) && customer.deviceAge !== partner.deviceAge) {
     const label = (id: string | null) => DEVICE_AGE_OPTIONS.find((o) => o.id === id)?.label ?? 'Not asked';
     diffs.push({ question: 'Device age', customer: label(customer.deviceAge), partner: label(partner.deviceAge) });
   }

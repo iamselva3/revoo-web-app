@@ -25,6 +25,7 @@ import {
   EvaluationAnswers,
   SCREENING_QUESTIONS,
   accessoriesFor,
+  asksDeviceAge,
   asksWarranty,
   buildConditionPayload,
   buildSummary,
@@ -215,13 +216,19 @@ export const CheckPage: React.FC<{ partner: Partner }> = () => {
   const diffs = answerDiffs(customerAnswers, answers, modelName);
   const storageOf = (id?: string) => req.variants.find((v) => v.id === id)?.capacity ?? req.device.storage ?? '';
   const storageChanged = Boolean(variantId && req.device.variantId && variantId !== req.device.variantId);
-  const needsAge = underWarranty(answers) && !answers.deviceAge;
+  const needsAge = asksDeviceAge(answers) && !answers.deviceAge;
   const priceReady = Boolean(pricing) && !pricingBusy && !pricingError;
   const address = [req.pickupAddress.street, req.pickupAddress.area, req.pickupAddress.landmark ? `Landmark: ${req.pickupAddress.landmark}` : '', [req.pickupAddress.city, req.pickupAddress.pincode].filter(Boolean).join(' - ')]
     .filter(Boolean)
     .join(', ');
 
-  const set = <K extends keyof EvaluationAnswers>(key: K, value: EvaluationAnswers[K]) => setAnswers((a) => (a ? { ...a, [key]: value } : a));
+  const set = <K extends keyof EvaluationAnswers>(key: K, value: EvaluationAnswers[K]) =>
+    setAnswers((a) => {
+      if (!a) return a;
+      const next = { ...a, [key]: value };
+      if (!asksDeviceAge(next)) next.deviceAge = null;
+      return next;
+    });
 
   /** Screening answers, with the questions that appear next filled from the customer's answers. */
   const setScreening = (key: (typeof SCREENING_QUESTIONS)[number]['key'], value: boolean) =>
@@ -231,6 +238,8 @@ export const CheckPage: React.FC<{ partner: Partner }> = () => {
       if (next.isPhoneWorking && next.isTouchscreenWorking === null) next.isTouchscreenWorking = customerAnswers.isTouchscreenWorking ?? true;
       if (next.isPhoneWorking && next.isTouchscreenWorking && next.isDisplayOriginal === null) next.isDisplayOriginal = customerAnswers.isDisplayOriginal ?? true;
       if (asksWarranty(next) && next.hasValidWarranty === null) next.hasValidWarranty = customerAnswers.hasValidWarranty ?? false;
+      if (!underWarranty(next)) next.hasValidBill = false;
+      if (!asksDeviceAge(next)) next.deviceAge = null;
       if (next.isPhoneWorking) {
         next.screenDisplayCondition ??= customerAnswers.screenDisplayCondition ?? 'NO_SPOT';
         next.touchGlassCondition ??= customerAnswers.touchGlassCondition ?? 'NO_SCRATCH';
@@ -536,7 +545,7 @@ export const CheckPage: React.FC<{ partner: Partner }> = () => {
                   </div>
                 </Section>
 
-                {underWarranty(answers) && (
+                {asksDeviceAge(answers) && (
                   <Section
                     title="Device age (from the bill)"
                     subtitle="Below 11 months needs the bill with the same IMEI."

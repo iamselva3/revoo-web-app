@@ -4,6 +4,7 @@ import { ConditionArt } from '../../../components/sell/ConditionArt';
 import { DeviceVariant, SmartphoneModel } from '../../../types';
 import {
   accessoriesFor,
+  asksDeviceAge,
   DEVICE_AGE_OPTIONS,
   EVAL_TABS,
   EvalTabId,
@@ -155,8 +156,11 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
     return Math.round(((done + (canContinue ? 0 : 0.35)) / tabs.length) * 100);
   }, [tabs, answers, canContinue]);
 
-  const set = <K extends keyof EvaluationAnswers>(key: K, value: EvaluationAnswers[K]) =>
-    onChange({ ...answers, [key]: value });
+  const set = <K extends keyof EvaluationAnswers>(key: K, value: EvaluationAnswers[K]) => {
+    const nextAnswers = { ...answers, [key]: value };
+    if (!asksDeviceAge(nextAnswers)) nextAnswers.deviceAge = null;
+    onChange(nextAnswers);
+  };
 
   const goTo = (tab: EvalTabId) => {
     setActive(tab);
@@ -199,10 +203,8 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
     }
     if (key === 'isDisplayOriginal') nextAnswers.hasValidWarranty = null;
     // Hidden questions never keep an old answer (it would still change the price)
-    if (!underWarranty(nextAnswers)) {
-      nextAnswers.deviceAge = null;
-      nextAnswers.hasValidBill = false;
-    }
+    if (!underWarranty(nextAnswers)) nextAnswers.hasValidBill = false;
+    if (!asksDeviceAge(nextAnswers)) nextAnswers.deviceAge = null;
     if (nextAnswers.isTouchscreenWorking === false || nextAnswers.isDisplayOriginal === false) {
       nextAnswers.screenDisplayCondition = null;
       nextAnswers.touchGlassCondition = null;
@@ -354,8 +356,8 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
               </div>
             )}
 
-            {/* ---------- Warranty condition (only for a phone under warranty) ---------- */}
-            {active === 'warranty' && underWarranty(answers) && (
+            {/* ---------- Warranty condition (only for a phone under warranty with a valid bill) ---------- */}
+            {active === 'warranty' && asksDeviceAge(answers) && (
               <div className="surface p-5 animate-fade-in sm:p-6">
                 <p className="text-[15px] font-semibold text-ink dark:text-white">
                   How old is your phone? <RequiredTag />
