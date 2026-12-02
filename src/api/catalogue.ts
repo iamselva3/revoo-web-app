@@ -85,11 +85,20 @@ const TAMIL_SELL_REVIEWS_FALLBACK: CustomerReview[] = [
 
 export const catalogueApi = {
   getBanners: async (): Promise<Banner[]> => {
+    const { banners } = await catalogueApi.getBannersConfig();
+    return banners;
+  },
+
+  getBannersConfig: async (): Promise<{ banners: Banner[]; autoSwipeSeconds: number }> => {
     try {
       const res = await apiClient.get('/catalogue/banners');
-      return res.data?.data || [];
+      const sec = res.data?.settings?.autoSwipeSeconds;
+      return {
+        banners: res.data?.data || [],
+        autoSwipeSeconds: typeof sec === 'number' && Number.isFinite(sec) ? sec : 5,
+      };
     } catch {
-      return [];
+      return { banners: [], autoSwipeSeconds: 5 };
     }
   },
 
@@ -187,10 +196,38 @@ export const catalogueApi = {
   getAppPopup: async (): Promise<AppPopup | null> => {
     try {
       const res = await apiClient.get('/catalogue/popup');
-      return res.data?.data || null;
+      const raw = res.data?.data;
+      if (!raw) return null;
+      return {
+        ...raw,
+        description: raw.description ?? raw.subtitle ?? '',
+        ctaText: raw.ctaText ?? raw.popupActionText ?? undefined,
+        ctaLink: raw.ctaLink ?? raw.popupActionUrl ?? raw.linkUrl ?? undefined,
+      };
     } catch {
       return null;
     }
+  },
+
+  createOrderInvoice: async (payload: {
+    customerName: string;
+    customerPhone: string;
+    customerEmail: string;
+    shippingAddress: string;
+    addressTag?: string;
+    productId?: string;
+    productName: string;
+    brand: string;
+    storage?: string;
+    color?: string;
+    grade?: string;
+    quantity: number;
+    unitPrice: number;
+    totalAmount: number;
+    paymentMethod?: string;
+  }): Promise<any> => {
+    const res = await apiClient.post('/catalogue/orders', payload);
+    return res.data?.data;
   },
 };
 

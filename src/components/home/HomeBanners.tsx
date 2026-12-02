@@ -154,21 +154,28 @@ const Slide: React.FC<{
   return <div className={frame}>{body}</div>;
 };
 
-const AUTO_MS = 5000;
+const DEFAULT_AUTO_SECONDS = 5;
 
 /**
  * Promo banners uploaded by the admin: renders each uploaded photo in full (zero cropping,
  * natural proportions, plus optional click-to-enlarge full-image preview).
  */
-export const HomeBanners: React.FC<{ banners: Banner[]; inHero?: boolean }> = ({ banners, inHero = false }) => {
+export const HomeBanners: React.FC<{ banners: Banner[]; inHero?: boolean; autoSwipeSeconds?: number }> = ({
+  banners,
+  inHero = false,
+  autoSwipeSeconds = DEFAULT_AUTO_SECONDS,
+}) => {
   const trackRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const [pages, setPages] = useState(1);
   const [zoomed, setZoomed] = useState<{ url: string; label: string } | null>(null);
   const pageRef = useRef(0);
   const pausedUntil = useRef(0);
-  const hovered = useRef(false);
+  const focused = useRef(false);
+  const dragging = useRef<{ startX: number; startLeft: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
   const count = banners.length;
+  const intervalMs = autoSwipeSeconds > 0 ? Math.max(1000, Math.round(autoSwipeSeconds * 1000)) : 0;
 
   useEffect(() => {
     if (!zoomed) return;
@@ -227,17 +234,55 @@ export const HomeBanners: React.FC<{ banners: Banner[]; inHero?: boolean }> = ({
   }, [measure, count]);
 
   useEffect(() => {
-    if (pages <= 1 || zoomed || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!intervalMs || pages <= 1 || zoomed || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const id = setInterval(() => {
-      if (hovered.current || document.hidden || Date.now() < pausedUntil.current) return;
+      if (document.hidden || focused.current || dragging.current || Date.now() < pausedUntil.current) return;
       goTo((pageRef.current + 1) % pages);
-    }, AUTO_MS);
+    }, intervalMs);
     return () => clearInterval(id);
-  }, [pages, zoomed, goTo]);
+  }, [intervalMs, pages, zoomed, goTo]);
+
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const d = dragging.current;
+      const el = trackRef.current;
+      if (!d || !el) return;
+      const dx = e.clientX - d.startX;
+      if (Math.abs(dx) > 6) d.moved = true;
+      el.scrollLeft = d.startLeft - dx;
+    };
+    const onUp = () => {
+      const d = dragging.current;
+      if (!d) return;
+      if (d.moved) {
+        suppressClick.current = true;
+        setTimeout(() => {
+          suppressClick.current = false;
+        }, 80);
+        // Snap cleanly to the nearest slide after releasing mouse drag
+        const el = trackRef.current;
+        if (el && el.children.length) {
+          const kids = el.children;
+          const step = kids.length > 1 ? (kids[1] as HTMLElement).offsetLeft - (kids[0] as HTMLElement).offsetLeft : (kids[0] as HTMLElement).offsetWidth;
+          const target = Math.max(0, Math.min(pages - 1, Math.round(el.scrollLeft / Math.max(step, 1))));
+          goTo(target);
+        }
+      }
+      dragging.current = null;
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [goTo, pages]);
 
   if (!count) return null;
   const hold = () => {
-    pausedUntil.current = Date.now() + 8000;
+    pausedUntil.current = Date.now() + Math.max(8000, intervalMs * 2);
   };
 
   return (
@@ -248,18 +293,31 @@ export const HomeBanners: React.FC<{ banners: Banner[]; inHero?: boolean }> = ({
     >
       <div
         className="relative"
-        onPointerEnter={(e) => {
-          if (e.pointerType === 'mouse') hovered.current = true;
-        }}
-        onPointerLeave={() => {
-          hovered.current = false;
-        }}
         onTouchStart={hold}
-        onFocus={hold}
+        onFocus={() => {
+          focused.current = true;
+          hold();
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+            focused.current = false;
+          }
+        }}
       >
         <div
           ref={trackRef}
-          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain sm:gap-4"
+          onPointerDown={(e) => {
+            if (e.pointerType !== 'mouse' || e.button !== 0 || pages <= 1 || !trackRef.current) return;
+            dragging.current = { startX: e.clientX, startLeft: trackRef.current.scrollLeft, moved: false };
+            hold();
+          }}
+          onClickCapture={(e) => {
+            if (suppressClick.current) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }}
+          className={`no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain select-none sm:gap-4 ${pages > 1 ? 'cursor-grab active:cursor-grabbing' : ''}`}
         >
           {banners.map((b, i) => (
             <div

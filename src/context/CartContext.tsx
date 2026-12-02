@@ -19,12 +19,26 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [items, setItems] = useState<CartItem[]>(() => {
-    const cached = localStorage.getItem('revoo_cart');
-    return cached ? JSON.parse(cached) : [];
+    try {
+      const cached = localStorage.getItem('revoo_cart');
+      if (!cached) return [];
+      const parsed = JSON.parse(cached);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (entry): entry is CartItem =>
+          Boolean(entry && entry.product && typeof entry.product._id === 'string' && typeof entry.quantity === 'number' && entry.quantity > 0)
+      );
+    } catch {
+      return [];
+    }
   });
 
   useEffect(() => {
-    localStorage.setItem('revoo_cart', JSON.stringify(items));
+    try {
+      localStorage.setItem('revoo_cart', JSON.stringify(items));
+    } catch {
+      // ignore storage quota/privacy mode errors
+    }
   }, [items]);
 
   const addToCart = (product: RefurbishedProduct) => {

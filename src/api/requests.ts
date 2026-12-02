@@ -42,8 +42,10 @@ export const requestApi = {
     try {
       const res = await apiClient.get(`/requests/my/${id}`);
       return res.data?.data || null;
-    } catch {
-      return null;
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status === 404) return null;
+      throw err;
     }
   },
 };

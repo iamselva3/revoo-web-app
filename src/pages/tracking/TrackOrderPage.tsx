@@ -31,26 +31,46 @@ export const TrackOrderPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // If user is logged in, auto-load their requests
+  // If user is logged in, auto-load their requests; clear all state on logout or 0 bookings
   useEffect(() => {
-    if (user) {
-      requestApi.getMyRequests().then((list) => {
-        const safeList = list || [];
-        setRequests(safeList);
-        if (safeList.length > 0) {
-          const reqId = searchParams.get('id');
-          const found = reqId ? safeList.find((r) => r.requestNumber === reqId || r._id === reqId) : safeList[0];
-          setSelectedRequest(found || safeList[0]);
-        }
-      }).catch(() => {
-        setRequests([]);
-      });
+    if (!user) {
+      setRequests([]);
+      setSelectedRequest(null);
+      setErrorMsg(null);
+      return;
     }
+    let live = true;
+    setSelectedRequest(null);
+    requestApi.getMyRequests().then((list) => {
+      if (!live) return;
+      const safeList = list || [];
+      setRequests(safeList);
+      if (safeList.length > 0) {
+        const reqId = searchParams.get('id');
+        const found = reqId ? safeList.find((r) => r.requestNumber === reqId || r._id === reqId) : safeList[0];
+        setSelectedRequest(found || safeList[0]);
+      } else {
+        setSelectedRequest(null);
+      }
+    }).catch(() => {
+      if (!live) return;
+      setRequests([]);
+      setSelectedRequest(null);
+    });
+    return () => {
+      live = false;
+    };
   }, [user, searchParams]);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim()) return;
+
+    if (!user) {
+      setErrorMsg('Please log in to look up your pickup request.');
+      openAuthModal();
+      return;
+    }
 
     setIsLoading(true);
     setErrorMsg(null);
@@ -69,8 +89,14 @@ export const TrackOrderPage: React.FC = () => {
           setErrorMsg('No booking found for this Request ID. Please verify your reference number.');
         }
       }
-    } catch {
-      setErrorMsg('No booking found with this ID.');
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status === 401 || status === 403) {
+        setErrorMsg('Please log in to view your pickup request.');
+        openAuthModal();
+      } else {
+        setErrorMsg('No booking found with this ID.');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -85,16 +111,55 @@ export const TrackOrderPage: React.FC = () => {
       { id: 'PAID', title: 'Payment Completed', desc: 'Direct IMPS / UPI payout credited', done: false },
     ];
 
-    if (['COLLECTION_ASSIGNED', 'OUT_FOR_PICKUP', 'COLLECTED', 'UNDER_INSPECTION', 'FINAL_OFFER_MADE', 'OFFER_ACCEPTED', 'PAID', 'COMPLETED'].includes(status)) {
+    if (
+      [
+        'COLLECTION_SCHEDULED',
+        'ASSIGNED_FOR_COLLECTION',
+        'COLLECTED',
+        'RECEIVED_AT_INSPECTION_CENTRE',
+        'UNDER_INSPECTION',
+        'FINAL_OFFER_GENERATED',
+        'AWAITING_CUSTOMER_DECISION',
+        'OFFER_ACCEPTED',
+        'OFFER_REJECTED',
+        'PAYMENT_PROCESSING',
+        'PAYMENT_COMPLETED',
+        'RETURN_INITIATED',
+        'RETURNED',
+      ].includes(status)
+    ) {
       steps[1].done = true;
     }
-    if (['OUT_FOR_PICKUP', 'COLLECTED', 'UNDER_INSPECTION', 'FINAL_OFFER_MADE', 'OFFER_ACCEPTED', 'PAID', 'COMPLETED'].includes(status)) {
+    if (
+      [
+        'COLLECTED',
+        'RECEIVED_AT_INSPECTION_CENTRE',
+        'UNDER_INSPECTION',
+        'FINAL_OFFER_GENERATED',
+        'AWAITING_CUSTOMER_DECISION',
+        'OFFER_ACCEPTED',
+        'OFFER_REJECTED',
+        'PAYMENT_PROCESSING',
+        'PAYMENT_COMPLETED',
+        'RETURN_INITIATED',
+        'RETURNED',
+      ].includes(status)
+    ) {
       steps[2].done = true;
     }
-    if (['COLLECTED', 'UNDER_INSPECTION', 'FINAL_OFFER_MADE', 'OFFER_ACCEPTED', 'PAID', 'COMPLETED'].includes(status)) {
+    if (
+      [
+        'UNDER_INSPECTION',
+        'FINAL_OFFER_GENERATED',
+        'AWAITING_CUSTOMER_DECISION',
+        'OFFER_ACCEPTED',
+        'PAYMENT_PROCESSING',
+        'PAYMENT_COMPLETED',
+      ].includes(status)
+    ) {
       steps[3].done = true;
     }
-    if (['PAID', 'COMPLETED'].includes(status)) {
+    if (status === 'PAYMENT_COMPLETED') {
       steps[4].done = true;
     }
 

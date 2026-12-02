@@ -37,6 +37,7 @@ export const storeSession = (accessToken: string, refreshToken?: string | null) 
 };
 
 export const clearStoredSession = () => {
+  sessionGeneration += 1;
   try {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(REFRESH_KEY);
@@ -44,6 +45,13 @@ export const clearStoredSession = () => {
   } catch {
     // ignore
   }
+};
+
+let sessionGeneration = 0;
+export const getSessionGeneration = () => sessionGeneration;
+export const bumpSessionGeneration = () => {
+  sessionGeneration += 1;
+  return sessionGeneration;
 };
 
 const endSession = () => {
@@ -80,8 +88,10 @@ let inFlightRefresh: Promise<string | null> | null = null;
  */
 export const refreshAccessToken = (staleToken?: string | null): Promise<string | null> => {
   if (inFlightRefresh) return inFlightRefresh;
+  const startGen = getSessionGeneration();
 
   const run = async (): Promise<string | null> => {
+    if (getSessionGeneration() !== startGen) return null;
     // Another tab (or an earlier request) may already have renewed the session
     const current = getAccessToken();
     if (isJwt(current) && current !== staleToken && !isExpiringSoon(current)) return current;
@@ -91,11 +101,13 @@ export const refreshAccessToken = (staleToken?: string | null): Promise<string |
 
     try {
       const res = await axios.post(`${API_BASE_URL}/auth/customer/refresh-token`, { refreshToken }, { timeout: 70000 });
+      if (getSessionGeneration() !== startGen) return null;
       const data = res.data?.data || {};
       if (!isJwt(data.accessToken)) throw new Error('Malformed refresh response');
       storeSession(data.accessToken, data.refreshToken);
       return data.accessToken as string;
     } catch (err) {
+      if (getSessionGeneration() !== startGen) return null;
       const status = (err as AxiosError).response?.status;
       if (status === 400 || status === 401 || status === 403) return null;
       throw err;
@@ -107,7 +119,7 @@ export const refreshAccessToken = (staleToken?: string | null): Promise<string |
 
   inFlightRefresh = task
     .then((token) => {
-      if (!token) endSession();
+      if (!token && getSessionGeneration() === startGen) endSession();
       return token;
     })
     .finally(() => {

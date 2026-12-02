@@ -139,6 +139,7 @@ export const HomePage: React.FC = () => {
   const [brands, setBrands] = useState<Brand[]>([]);
   const [reviews, setReviews] = useState<CustomerReview[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
+  const [bannerSwipeSeconds, setBannerSwipeSeconds] = useState<number>(5);
   const [isLoading, setIsLoading] = useState(true);
   const [wordIdx, setWordIdx] = useState(0);
 
@@ -146,11 +147,12 @@ export const HomePage: React.FC = () => {
     setIsPageLoading(true);
     // Top brands open the phone flow: phone brands only
     // Banners load with the rest, so the hero never jumps down when they arrive
-    Promise.all([catalogueApi.getBrands('phone').catch(() => []), catalogueApi.getReviews('sell'), catalogueApi.getBanners()])
-      .then(([brandData, reviewData, bannerData]) => {
+    Promise.all([catalogueApi.getBrands('phone').catch(() => []), catalogueApi.getReviews('sell'), catalogueApi.getBannersConfig()])
+      .then(([brandData, reviewData, bannerConfig]) => {
         setBrands(brandData);
         setReviews(reviewData);
-        setBanners(showableBanners(bannerData));
+        setBanners(showableBanners(bannerConfig.banners));
+        setBannerSwipeSeconds(bannerConfig.autoSwipeSeconds);
       })
       .catch((err) => console.error('Error loading home data:', err))
       .finally(() => {
@@ -174,7 +176,7 @@ export const HomePage: React.FC = () => {
     <div className="space-y-14 pb-20 sm:space-y-20">
       {/* 1A. Mobile & Tablet Hero (< lg): larger full-view banner + action buttons above category grid */}
       <div className="lg:hidden">
-        <HomeBanners banners={banners} />
+        <HomeBanners banners={banners} autoSwipeSeconds={bannerSwipeSeconds} />
         <div className="mx-auto max-w-7xl px-4 pb-2 pt-2 sm:px-6 sm:pb-4 sm:pt-3">
           <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
             <Link to="/sell" className="btn-genie !px-4 !py-3 !text-sm sm:!px-6 sm:!py-3.5 sm:!text-base">
@@ -228,7 +230,7 @@ export const HomePage: React.FC = () => {
             {banners.length > 0 ? (
               <div className="space-y-3">
                 <div className="relative rounded-[28px] bg-gradient-to-br from-amber-400/20 via-pink-500/15 to-violet-600/20 p-1.5 ring-1 ring-amber-400/30 dark:ring-violet-500/25 shadow-[0_24px_60px_-15px_rgba(124,58,237,0.22)]">
-                  <HomeBanners banners={banners} inHero />
+                  <HomeBanners banners={banners} inHero autoSwipeSeconds={bannerSwipeSeconds} />
                 </div>
                 <div className="flex items-center justify-center gap-2 text-[11px] font-medium text-slate-500 dark:text-neutral-400">
                   <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />

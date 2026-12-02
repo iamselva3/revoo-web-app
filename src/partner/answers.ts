@@ -6,8 +6,11 @@ import {
   PHYSICAL_SECTIONS,
   SCREENING_QUESTIONS,
   asksDeviceAge,
+  asksWarranty,
   emptyAnswers,
   functionalIssuesFor,
+  underWarranty,
+  visiblePhysicalSections,
 } from '../pages/sell/evaluation';
 
 /**
@@ -55,16 +58,24 @@ export interface AnswerDiff {
 
 const yn = (v: boolean | null) => (v === null ? 'Not asked' : v ? 'Yes' : 'No');
 
-/** Every question where the partner's answer differs from the customer's, in the order asked. */
+/** Every visible question where the partner's answer differs from the customer's, in the order asked. */
 export const answerDiffs = (customer: EvaluationAnswers, partner: EvaluationAnswers, modelName?: string): AnswerDiff[] => {
   const diffs: AnswerDiff[] = [];
-  for (const q of SCREENING_QUESTIONS) {
+  const visibleScreening = SCREENING_QUESTIONS.filter((q) => {
+    if (q.key === 'isPhoneWorking') return true;
+    if (partner.isPhoneWorking !== true) return false;
+    if (q.key === 'isTouchscreenWorking') return true;
+    if (partner.isTouchscreenWorking !== true) return false;
+    if (q.key === 'isDisplayOriginal') return true;
+    return asksWarranty(partner);
+  });
+  for (const q of visibleScreening) {
     if (customer[q.key] !== partner[q.key] && !(customer[q.key] === null && partner[q.key] === null)) {
       diffs.push({ question: q.question, customer: yn(customer[q.key]), partner: yn(partner[q.key]) });
     }
   }
   if (partner.isPhoneWorking === false) return diffs;
-  for (const s of PHYSICAL_SECTIONS) {
+  for (const s of visiblePhysicalSections(partner)) {
     if (customer[s.key] !== partner[s.key] && partner[s.key] !== null) {
       const label = (id: string | null) => s.options.find((o) => o.id === id)?.label ?? 'Not asked';
       diffs.push({ question: s.title, customer: label(customer[s.key]), partner: label(partner[s.key]) });
@@ -75,7 +86,11 @@ export const answerDiffs = (customer: EvaluationAnswers, partner: EvaluationAnsw
     const p = Boolean(partner.hardwareFaults[f.key]);
     if (c !== p) diffs.push({ question: f.label, customer: c ? 'Has this issue' : 'No issue', partner: p ? 'Has this issue' : 'No issue' });
   }
-  for (const acc of [...ACCESSORIES, { key: 'hasValidBill' as const, label: 'Bill with same IMEI' }]) {
+  const billAndAccessories = [
+    ...ACCESSORIES,
+    ...(underWarranty(partner) ? [{ key: 'hasValidBill' as const, label: 'Bill with same IMEI' }] : []),
+  ];
+  for (const acc of billAndAccessories) {
     const c = Boolean(customer[acc.key]);
     const p = Boolean(partner[acc.key]);
     if (c !== p) diffs.push({ question: acc.label, customer: c ? 'Included' : 'Not included', partner: p ? 'Included' : 'Not included' });

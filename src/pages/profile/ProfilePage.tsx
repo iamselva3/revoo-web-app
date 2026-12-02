@@ -257,20 +257,32 @@ export const ProfilePage: React.FC = () => {
   const closeDetails = useCallback(() => setOpenRequest(null), []);
 
   useEffect(() => {
+    setOpenRequest(null);
+    setRequests([]);
     if (!user) {
       setIsLoading(false);
+      setIsPageLoading(false);
       return;
     }
+    let live = true;
+    setIsLoading(true);
     setIsPageLoading(true);
     requestApi
       .getMyRequests()
-      .then((data) => setRequests(data || []))
-      .catch(() => setRequests([]))
+      .then((data) => {
+        if (live) setRequests(data || []);
+      })
+      .catch(() => {
+        if (live) setRequests([]);
+      })
       .finally(() => {
-        setIsLoading(false);
+        if (live) setIsLoading(false);
         setIsPageLoading(false);
       });
-    return () => setIsPageLoading(false);
+    return () => {
+      live = false;
+      setIsPageLoading(false);
+    };
   }, [user?.id, setIsPageLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const counts = useMemo(

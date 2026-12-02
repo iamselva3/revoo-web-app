@@ -6,9 +6,11 @@ import {
   TOKEN_KEY,
   USER_KEY,
   apiClient,
+  bumpSessionGeneration,
   clearStoredSession,
   getAccessToken,
   getRefreshToken,
+  getSessionGeneration,
   isJwt,
   storeSession,
 } from '../api/client';
@@ -63,27 +65,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // automatically; only a definitive "session ended" from the server signs the customer out.
   // Network errors or a backend that is still waking up keep the cached profile.
   useEffect(() => {
+    let active = true;
+    const startGen = getSessionGeneration();
     const init = async () => {
       if (!hasSession()) {
         clearStoredSession();
-        resetState();
-        setIsLoading(false);
+        if (active) {
+          resetState();
+          setIsLoading(false);
+        }
         return;
       }
       try {
         const profile = await authApi.getProfile();
+        if (!active || getSessionGeneration() !== startGen || !hasSession()) return;
         if (profile) {
           setUser(profile);
           cacheUser(profile);
         }
         setToken(getAccessToken());
       } catch {
-        if (!hasSession()) resetState();
+        if (active && getSessionGeneration() === startGen && !hasSession()) resetState();
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
     init();
+    return () => {
+      active = false;
+    };
   }, [resetState]);
 
   // Session ended by the server (refresh rejected) → reflect it in the UI
@@ -100,7 +110,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!e.newValue) resetState();
         else setToken(e.newValue);
       } else if (e.key === USER_KEY) {
-        setUser(e.newValue ? JSON.parse(e.newValue) : null);
+        try {
+          setUser(e.newValue ? JSON.parse(e.newValue) : null);
+        } catch {
+          setUser(null);
+        }
       } else if (e.key === null) {
         // localStorage.clear() in another tab
         if (!hasSession()) resetState();
@@ -115,6 +129,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('Invalid token rejected in loginWithAuthData');
       return;
     }
+    bumpSessionGeneration();
     storeSession(accessToken, refreshToken);
     cacheUser(customerUser);
     setToken(accessToken);

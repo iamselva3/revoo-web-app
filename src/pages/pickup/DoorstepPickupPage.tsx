@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { geoApi } from '../../api/geo';
 import { requestApi } from '../../api/requests';
+import { catalogueApi } from '../../api/catalogue';
 import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
 import { useUserLocation } from '../../context/LocationContext';
 import confetti from 'canvas-confetti';
 import {
@@ -15,11 +17,23 @@ import {
   ShieldCheck,
   Smartphone,
   Crosshair,
+  ShoppingBag,
 } from 'lucide-react';
+
+/** Formats a Date as local YYYY-MM-DD (avoids UTC midnight date-shift between 00:00 and 05:29 IST). */
+const formatLocalYyyyMmDd = (d: Date): string => {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
 
 export const DoorstepPickupPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isBuyMode = searchParams.get('mode') === 'buy';
   const { user, openAuthModal } = useAuth();
+  const { items: cartItems, totalPrice: cartTotalPrice, clearCart } = useCart();
   const { location: savedLocation, detectLocation, saveLocation, isDetecting } = useUserLocation();
   const [locationError, setLocationError] = useState<string | null>(null);
 
@@ -29,6 +43,8 @@ export const DoorstepPickupPage: React.FC = () => {
   // Address fields
   const [fullName, setFullName] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
+  const [customerEmail, setCustomerEmail] = useState<string>('');
+  const prefilledUserIdRef = useRef<string | null>(null);
   // A second number the agent can call if the first one doesn't answer (optional)
   const [altPhone, setAltPhone] = useState<string>('');
   const [addressLine1, setAddressLine1] = useState<string>('');
@@ -48,7 +64,7 @@ export const DoorstepPickupPage: React.FC = () => {
   const [pickupDate, setPickupDate] = useState<string>(() => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    return tomorrow.toISOString().split('T')[0];
+    return formatLocalYyyyMmDd(tomorrow);
   });
   const [timeWindow, setTimeWindow] = useState<string>('Morning (10:00 AM - 01:00 PM)');
 
@@ -57,19 +73,24 @@ export const DoorstepPickupPage: React.FC = () => {
   const [successBooking, setSuccessBooking] = useState<any>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Load session booking
+  // Load cached sell booking & Indian states once
   useEffect(() => {
-    const cached = sessionStorage.getItem('revoo_pending_booking');
-    if (cached) {
-      setBookingData(JSON.parse(cached));
+    try {
+      const cached = sessionStorage.getItem('revoo_pending_booking');
+      if (cached) setBookingData(JSON.parse(cached));
+    } catch {
+      sessionStorage.removeItem('revoo_pending_booking');
     }
-    if (user) {
-      if (user.fullName) setFullName(user.fullName);
-      if (user.phone) setPhone(user.phone.replace(/\D/g, '').slice(-10));
-    }
-
-    // Load states
     geoApi.getStates().then(setStatesList);
+  }, []);
+
+  // Pre-fill contact fields once per user without overwriting user-typed values on profile refresh
+  useEffect(() => {
+    if (!user || prefilledUserIdRef.current === user.id) return;
+    prefilledUserIdRef.current = user.id;
+    if (user.fullName) setFullName((v) => v || user.fullName || '');
+    if (user.phone) setPhone((v) => v || user.phone!.replace(/\D/g, '').slice(-10));
+    if (user.email) setCustomerEmail((v) => v || user.email || '');
   }, [user]);
 
   // Pre-fill the address from the location the customer picked (navbar / first-visit prompt)
@@ -130,6 +151,70 @@ export const DoorstepPickupPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
+    if (altPhone && altPhone === phone) {
+      setErrorMsg('Your alternative number is the same as your phone number. Enter a different number, or leave it empty.');
+      return;
+    }
+
+    if (isBuyMode) {
+      if (cartItems.length === 0) {
+        navigate('/buy');
+        return;
+      }
+      const emailToUse = (customerEmail || user?.email || '').trim();
+      if (!emailToUse) {
+        setErrorMsg('Please enter your email address for order updates and tax invoice.');
+        return;
+      }
+      setIsSubmitting(true);
+      try {
+        const formattedAddress = [addressLine1, addressLine2, city, `${state} - ${pincode}`].filter(Boolean).join(', ');
+        let lastInvoice: any = null;
+        const orderQty = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+        const orderTotal = cartTotalPrice;
+
+        for (const item of cartItems) {
+          lastInvoice = await catalogueApi.createOrderInvoice({
+            customerName: fullName.trim(),
+            customerPhone: phone.trim(),
+            customerEmail: emailToUse,
+            shippingAddress: formattedAddress,
+            addressTag: 'Home',
+            productId: item.product._id,
+            productName: item.product.name,
+            brand: item.product.brand,
+            storage: item.product.storage,
+            color: item.product.color,
+            grade: item.product.grade,
+            quantity: item.quantity,
+            unitPrice: item.product.salePrice,
+            totalAmount: item.product.salePrice * item.quantity,
+            paymentMethod: 'Cash on Delivery (COD)',
+          });
+        }
+        clearCart();
+        setSuccessBooking({
+          ...(lastInvoice || {}),
+          isBuyOrder: true,
+          orderTotal,
+          itemCount: orderQty,
+          productTitle: cartItems.map((i) => i.product.name).join(', '),
+        });
+        confetti({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ['#E11D48', '#EC4899', '#8B5CF6', '#F59E0B'],
+        });
+      } catch (err: any) {
+        setErrorMsg(err.response?.data?.message || 'Failed to place order. Please try again.');
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
     if (!bookingData) {
       navigate('/sell');
       return;
@@ -139,11 +224,6 @@ export const DoorstepPickupPage: React.FC = () => {
       return;
     }
 
-    setErrorMsg(null);
-    if (altPhone && altPhone === phone) {
-      setErrorMsg('Your alternative number is the same as your phone number. Enter a different number, or leave it empty.');
-      return;
-    }
     setIsSubmitting(true);
 
     try {
@@ -189,6 +269,58 @@ export const DoorstepPickupPage: React.FC = () => {
   };
 
   if (successBooking) {
+    if (successBooking.isBuyOrder) {
+      return (
+        <div className="w-full max-w-lg mx-auto px-4 py-16 text-center space-y-6 animate-fade-in">
+          <div className="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto dark:bg-emerald-400/10 dark:text-emerald-300">
+            <CheckCircle2 className="w-10 h-10" />
+          </div>
+
+          <div className="space-y-2">
+            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+              Order Confirmed!
+            </h1>
+            <p className="text-xs text-slate-500">
+              Order Number:{' '}
+              <strong className="text-slate-900 font-mono">
+                {successBooking.orderNumber || successBooking.invoiceNumber || 'GENIE-ORD'}
+              </strong>
+            </p>
+          </div>
+
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-card text-left space-y-4 text-xs">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <span className="text-slate-500 font-medium">Device ({successBooking.itemCount || 1})</span>
+              <span className="font-bold text-slate-900 text-right">{successBooking.productTitle || successBooking.productName}</span>
+            </div>
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <span className="text-slate-500 font-medium">Delivery Date & Slot</span>
+              <span className="font-bold text-slate-900">{pickupDate} • {timeWindow.split(' ')[0]}</span>
+            </div>
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <span className="text-slate-500 font-medium">Shipping Address</span>
+              <span className="font-bold text-slate-900 text-right">{addressLine1}, {city} ({pincode})</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500 font-medium">Pay on Delivery (COD)</span>
+              <span className="font-black text-emerald-600 text-base">
+                ₹{Number(successBooking.orderTotal ?? successBooking.totalAmount ?? 0).toLocaleString('en-IN')}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 pt-2">
+            <button onClick={() => navigate('/buy')} className="w-full py-3.5 rounded-2xl btn-genie w-full">
+              Continue Shopping
+            </button>
+            <button onClick={() => navigate('/')} className="w-full py-2.5 text-xs font-bold text-slate-400 hover:text-slate-600 transition">
+              Back to Home
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="w-full max-w-lg mx-auto px-4 py-16 text-center space-y-6 animate-fade-in">
         <div className="w-20 h-20 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto dark:bg-amber-400/10 dark:text-amber-300">
@@ -239,8 +371,8 @@ export const DoorstepPickupPage: React.FC = () => {
     );
   }
 
-  // 1. Unauthenticated Gate: Show dedicated Login Required screen
-  if (!user) {
+  // 1. Unauthenticated Gate for Sell Flow (buy checkout supports both guest and logged-in buyers)
+  if (!isBuyMode && !user) {
     return (
       <div className="w-full max-w-md mx-auto px-4 py-16 sm:py-24 text-center space-y-6 animate-fade-in">
         <div className="w-16 h-16 rounded-3xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto dark:bg-amber-400/10 dark:text-amber-300">
@@ -296,8 +428,29 @@ export const DoorstepPickupPage: React.FC = () => {
     );
   }
 
-  // 2. Missing Device Assessment: Guide user to select a device first
-  if (!bookingData) {
+  // 2A. Buy Mode with empty cart
+  if (isBuyMode && cartItems.length === 0) {
+    return (
+      <div className="w-full max-w-md mx-auto px-4 py-16 sm:py-24 text-center space-y-6 animate-fade-in">
+        <div className="w-16 h-16 rounded-3xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+          <ShoppingBag className="w-8 h-8 text-emerald-500" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Your Cart Is Empty</h1>
+          <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
+            Browse our 32-point certified refurbished smartphones and add a device to proceed with doorstep delivery.
+          </p>
+        </div>
+        <button onClick={() => navigate('/buy')} className="w-full py-4 rounded-2xl btn-genie w-full !py-4 !text-base">
+          <span>Browse Certified Phones</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+    );
+  }
+
+  // 2B. Missing Device Assessment in Sell Mode: Guide user to select a device first
+  if (!isBuyMode && !bookingData) {
     return (
       <div className="w-full max-w-md mx-auto px-4 py-16 sm:py-24 text-center space-y-6 animate-fade-in">
         <div className="w-16 h-16 rounded-3xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
@@ -328,36 +481,70 @@ export const DoorstepPickupPage: React.FC = () => {
     <div className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 animate-fade-in">
       <div className="text-center space-y-1">
         <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center justify-center gap-2">
-          <Truck className="w-6 h-6 text-amber-500" /> Book Doorstep Pickup
+          {isBuyMode ? (
+            <>
+              <ShoppingBag className="w-6 h-6 text-emerald-500" /> Complete Doorstep Order
+            </>
+          ) : (
+            <>
+              <Truck className="w-6 h-6 text-amber-500" /> Book Doorstep Pickup
+            </>
+          )}
         </h1>
         <p className="text-xs text-slate-500">
-          We service all districts across Tamil Nadu with free pickup and on-spot payment
+          {isBuyMode
+            ? 'Free doorstep delivery across Tamil Nadu with Cash on Delivery'
+            : 'We service all districts across Tamil Nadu with free pickup and on-spot payment'}
         </p>
       </div>
 
-      {/* Valuation summary strip */}
-      {bookingData && (
-        <div className="p-4 rounded-3xl bg-amber-50 border border-amber-200 dark:bg-amber-400/10 dark:border-amber-400/20 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-14 bg-white rounded-xl p-1 border border-slate-200 flex items-center justify-center">
-              <Smartphone className="w-6 h-6 text-amber-500" />
+      {/* Order or Valuation summary strip */}
+      {isBuyMode ? (
+        <div className="p-4 rounded-3xl bg-emerald-50 border border-emerald-200 dark:bg-emerald-400/10 dark:border-emerald-400/20 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-12 h-14 bg-white rounded-xl p-1 border border-slate-200 flex items-center justify-center shrink-0">
+              <ShoppingBag className="w-6 h-6 text-emerald-600" />
             </div>
-            <div>
-              <h3 className="font-black text-sm text-slate-900">
-                {bookingData.device?.modelName}
+            <div className="min-w-0">
+              <h3 className="font-black text-sm text-slate-900 truncate">
+                {cartItems.map((i) => `${i.product.name}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`).join(', ')}
               </h3>
-              <p className="text-[11px] text-slate-500 font-mono">
-                {bookingData.device?.variant} • {typeof bookingData.device?.brand === 'object' ? (bookingData.device?.brand?.name || 'Device') : (bookingData.device?.brand || 'Device')}
+              <p className="text-[11px] text-slate-500 font-mono truncate">
+                {cartItems[0]?.product.storage} • Cash on Delivery
               </p>
             </div>
           </div>
-          <div className="text-right">
-            <span className="text-[10px] font-bold text-slate-400 uppercase">Guaranteed Payout</span>
-            <p className="text-lg font-black text-ink dark:text-white">
-              ₹{bookingData.indicativeValuation?.toLocaleString('en-IN')}
+          <div className="text-right shrink-0">
+            <span className="text-[10px] font-bold text-slate-500 uppercase">Order Total</span>
+            <p className="text-lg font-black text-emerald-700 dark:text-emerald-300">
+              ₹{cartTotalPrice.toLocaleString('en-IN')}
             </p>
           </div>
         </div>
+      ) : (
+        bookingData && (
+          <div className="p-4 rounded-3xl bg-amber-50 border border-amber-200 dark:bg-amber-400/10 dark:border-amber-400/20 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-14 bg-white rounded-xl p-1 border border-slate-200 flex items-center justify-center">
+                <Smartphone className="w-6 h-6 text-amber-500" />
+              </div>
+              <div>
+                <h3 className="font-black text-sm text-slate-900">
+                  {bookingData.device?.modelName}
+                </h3>
+                <p className="text-[11px] text-slate-500 font-mono">
+                  {bookingData.device?.variant} • {typeof bookingData.device?.brand === 'object' ? (bookingData.device?.brand?.name || 'Device') : (bookingData.device?.brand || 'Device')}
+                </p>
+              </div>
+            </div>
+            <div className="text-right">
+              <span className="text-[10px] font-bold text-slate-400 uppercase">Guaranteed Payout</span>
+              <p className="text-lg font-black text-ink dark:text-white">
+                ₹{bookingData.indicativeValuation?.toLocaleString('en-IN')}
+              </p>
+            </div>
+          </div>
+        )
       )}
 
       {errorMsg && (
@@ -423,6 +610,19 @@ export const DoorstepPickupPage: React.FC = () => {
                   : "We'll call this if we can't reach you on your main number."}
               </p>
             </div>
+            {isBuyMode && (
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Email Address (for order invoice)</label>
+                <input
+                  type="email"
+                  required
+                  placeholder="you@example.com"
+                  value={customerEmail}
+                  onChange={(e) => setCustomerEmail(e.target.value)}
+                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+              </div>
+            )}
           </div>
         </div>
 
@@ -543,13 +743,15 @@ export const DoorstepPickupPage: React.FC = () => {
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Pickup Date</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {isBuyMode ? 'Preferred Delivery Date' : 'Pickup Date'}
+              </label>
               <input
                 type="date"
                 required
                 value={pickupDate}
                 onChange={(e) => setPickupDate(e.target.value)}
-                min={new Date().toISOString().split('T')[0]}
+                min={formatLocalYyyyMmDd(new Date())}
                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
               />
             </div>
@@ -583,7 +785,11 @@ export const DoorstepPickupPage: React.FC = () => {
               </>
             ) : (
               <>
-                <span>Confirm Pickup & Lock Valuation</span>
+                <span>
+                  {isBuyMode
+                    ? `Place Order · ₹${cartTotalPrice.toLocaleString('en-IN')}`
+                    : 'Confirm Pickup & Lock Valuation'}
+                </span>
                 <ArrowRight className="w-4 h-4" />
               </>
             )}

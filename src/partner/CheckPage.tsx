@@ -166,7 +166,7 @@ export const CheckPage: React.FC<{ partner: Partner }> = () => {
 
   // Live price for the partner's answers (the server prices it with the admin's settings)
   useEffect(() => {
-    if (!req || !answers || step === 'booking' || step === 'done') return;
+    if (!req || !answers || step === 'booking' || step === 'review' || step === 'done') return;
     const controller = new AbortController();
     setPricingBusy(true);
     setPricingError(null);
@@ -230,19 +230,49 @@ export const CheckPage: React.FC<{ partner: Partner }> = () => {
       return next;
     });
 
-  /** Screening answers, with the questions that appear next filled from the customer's answers. */
+  /** Screening answers, clearing skipped questions so hidden answers never trigger spurious price/diff mismatches. */
   const setScreening = (key: (typeof SCREENING_QUESTIONS)[number]['key'], value: boolean) =>
     setAnswers((a) => {
       if (!a) return a;
       const next = { ...a, [key]: value };
+      if (next.isPhoneWorking === false) {
+        next.isTouchscreenWorking = null;
+        next.isDisplayOriginal = null;
+        next.hasValidWarranty = null;
+        next.screenDisplayCondition = null;
+        next.touchGlassCondition = null;
+        next.backPanelCondition = null;
+        next.sidePanelCondition = null;
+        next.hardwareFaults = {};
+        next.hasOriginalCharger = false;
+        next.hasOriginalBox = false;
+        next.hasValidBill = false;
+        next.deviceAge = null;
+        return next;
+      }
       if (next.isPhoneWorking && next.isTouchscreenWorking === null) next.isTouchscreenWorking = customerAnswers.isTouchscreenWorking ?? true;
-      if (next.isPhoneWorking && next.isTouchscreenWorking && next.isDisplayOriginal === null) next.isDisplayOriginal = customerAnswers.isDisplayOriginal ?? true;
-      if (asksWarranty(next) && next.hasValidWarranty === null) next.hasValidWarranty = customerAnswers.hasValidWarranty ?? false;
+      if (next.isTouchscreenWorking === false) {
+        next.isDisplayOriginal = null;
+        next.hasValidWarranty = null;
+        next.screenDisplayCondition = null;
+        next.touchGlassCondition = null;
+      } else if (next.isPhoneWorking && next.isTouchscreenWorking && next.isDisplayOriginal === null) {
+        next.isDisplayOriginal = customerAnswers.isDisplayOriginal ?? true;
+      }
+      if (next.isDisplayOriginal === false) {
+        next.hasValidWarranty = null;
+        next.screenDisplayCondition = null;
+        next.touchGlassCondition = null;
+      } else if (asksWarranty(next) && next.hasValidWarranty === null) {
+        next.hasValidWarranty = customerAnswers.hasValidWarranty ?? false;
+      }
       if (!underWarranty(next)) next.hasValidBill = false;
       if (!asksDeviceAge(next)) next.deviceAge = null;
       if (next.isPhoneWorking) {
-        next.screenDisplayCondition ??= customerAnswers.screenDisplayCondition ?? 'NO_SPOT';
-        next.touchGlassCondition ??= customerAnswers.touchGlassCondition ?? 'NO_SCRATCH';
+        if (next.isTouchscreenWorking !== false && next.isDisplayOriginal !== false) {
+          next.screenDisplayCondition ??= customerAnswers.screenDisplayCondition ?? 'NO_SPOT';
+          next.touchGlassCondition ??= customerAnswers.touchGlassCondition ?? 'NO_SCRATCH';
+        }
         next.backPanelCondition ??= customerAnswers.backPanelCondition ?? 'NO_DEFECTS';
         next.sidePanelCondition ??= customerAnswers.sidePanelCondition ?? 'NO_DEFECTS';
       }

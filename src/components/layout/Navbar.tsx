@@ -60,11 +60,11 @@ export const Navbar: React.FC<{ animateEntrance?: boolean }> = ({ animateEntranc
     previousUserId.current = currentId;
   }, [user?.id]);
 
-  // Close menus on navigation
+  // Close menus on navigation (including query/hash transitions such as /sell?brand=apple -> /sell)
   useEffect(() => {
     setIsMobileDrawerOpen(false);
     setIsUserMenuOpen(false);
-  }, [routerLocation.pathname]);
+  }, [routerLocation.pathname, routerLocation.search, routerLocation.hash]);
 
   // Close the account menu when clicking outside it
   useEffect(() => {
@@ -184,6 +184,7 @@ export const Navbar: React.FC<{ animateEntrance?: boolean }> = ({ animateEntranc
                     <Link
                       to="/profile"
                       role="menuitem"
+                      onClick={() => setIsUserMenuOpen(false)}
                       className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-neutral-200 dark:hover:bg-neutral-900"
                     >
                       <User className="h-4 w-4 text-slate-400 dark:text-neutral-500" /> My profile
@@ -191,6 +192,7 @@ export const Navbar: React.FC<{ animateEntrance?: boolean }> = ({ animateEntranc
                     <Link
                       to="/track"
                       role="menuitem"
+                      onClick={() => setIsUserMenuOpen(false)}
                       className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-neutral-200 dark:hover:bg-neutral-900"
                     >
                       <Truck className="h-4 w-4 text-slate-400 dark:text-neutral-500" /> My pickup requests
@@ -265,6 +267,7 @@ export const Navbar: React.FC<{ animateEntrance?: boolean }> = ({ animateEntranc
               <NavLink
                 key={to}
                 to={to}
+                onClick={() => setIsMobileDrawerOpen(false)}
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-2xl px-3 py-3 text-[15px] font-semibold transition ${isActive
                     ? 'bg-amber-50 text-ink dark:bg-amber-400/10 dark:text-white'
@@ -278,12 +281,14 @@ export const Navbar: React.FC<{ animateEntrance?: boolean }> = ({ animateEntranc
             ))}
             <Link
               to="/terms"
+              onClick={() => setIsMobileDrawerOpen(false)}
               className="flex items-center gap-3 rounded-2xl px-3 py-3 text-[15px] font-semibold text-slate-700 hover:bg-slate-100 dark:text-neutral-200 dark:hover:bg-neutral-900"
             >
               <FileText className="h-5 w-5 text-slate-400 dark:text-neutral-500" /> Terms & Conditions
             </Link>
             <Link
               to="/privacy"
+              onClick={() => setIsMobileDrawerOpen(false)}
               className="flex items-center gap-3 rounded-2xl px-3 py-3 text-[15px] font-semibold text-slate-700 hover:bg-slate-100 dark:text-neutral-200 dark:hover:bg-neutral-900"
             >
               <ShieldCheck className="h-5 w-5 text-slate-400 dark:text-neutral-500" /> Privacy Policy

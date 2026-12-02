@@ -77,9 +77,12 @@ export const SellDevicePage: React.FC = () => {
   const selectedBrand = useMemo(() => {
     if (!brandParam) return null;
     const p = brandParam.toLowerCase();
-    const found = brands.find((b) => b.slug.toLowerCase() === p || b._id === brandParam || b.name.toLowerCase() === p);
+      const found = brands.find((b) => b.slug.toLowerCase() === p || b._id === brandParam || b.name.toLowerCase() === p);
     if (found) return found;
-    const fallback = EXACT_PHONE_BRANDS.find((b) => b.slug.toLowerCase() === p || b.name.toLowerCase() === p);
+    const fallback =
+      category === 'phone'
+        ? EXACT_PHONE_BRANDS.find((b) => b.slug.toLowerCase() === p || b.name.toLowerCase() === p)
+        : undefined;
     if (fallback) {
       return {
         _id: fallback.slug,
@@ -108,13 +111,13 @@ export const SellDevicePage: React.FC = () => {
           const sorted = [...data].sort((a, b) => (a.displayOrder ?? 9999) - (b.displayOrder ?? 9999));
           setModels(sorted);
         } else {
-          const fallback = FALLBACK_BRAND_MODELS[selectedBrand.slug.toLowerCase()] || [];
+          const fallback = category === 'phone' ? FALLBACK_BRAND_MODELS[selectedBrand.slug.toLowerCase()] || [] : [];
           setModels(fallback);
         }
       })
       .catch(() => {
         if (cancelled) return;
-        const fallback = FALLBACK_BRAND_MODELS[selectedBrand.slug.toLowerCase()] || [];
+        const fallback = category === 'phone' ? FALLBACK_BRAND_MODELS[selectedBrand.slug.toLowerCase()] || [] : [];
         setModels(fallback);
       })
       .finally(() => !cancelled && setIsLoadingModels(false));
