@@ -238,6 +238,7 @@ export const DoorstepPickupPage: React.FC = () => {
           fullName,
           phone,
           alternatePhone: altPhone || undefined,
+          email: customerEmail.trim() || undefined,
           addressLine1,
           addressLine2,
           city,
@@ -610,19 +611,23 @@ export const DoorstepPickupPage: React.FC = () => {
                   : "We'll call this if we can't reach you on your main number."}
               </p>
             </div>
-            {isBuyMode && (
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Email Address (for order invoice)</label>
-                <input
-                  type="email"
-                  required
-                  placeholder="you@example.com"
-                  value={customerEmail}
-                  onChange={(e) => setCustomerEmail(e.target.value)}
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                />
-              </div>
-            )}
+            <div>
+              <label htmlFor="pickup-email" className="block text-xs font-bold text-slate-700 mb-1">
+                Email Address{' '}
+                <span className="font-medium text-slate-400">
+                  {isBuyMode ? '(for order invoice)' : '(for booking confirmation & final invoice)'}
+                </span>
+              </label>
+              <input
+                id="pickup-email"
+                type="email"
+                required={isBuyMode}
+                placeholder="you@example.com"
+                value={customerEmail}
+                onChange={(e) => setCustomerEmail(e.target.value)}
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+            </div>
           </div>
         </div>
 

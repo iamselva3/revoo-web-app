@@ -64,8 +64,8 @@ export const Footer: React.FC = () => {
               <a href="tel:+919363859553" className="flex items-center gap-2 hover:text-ink dark:hover:text-white">
                 <Phone className="h-4 w-4 text-amber-500" /> +91 93638 59553 <span className="text-xs">(9 AM – 9 PM)</span>
               </a>
-              <a href="mailto:genietnsupport@gmail.com" className="flex items-center gap-2 hover:text-ink dark:hover:text-white">
-                <Mail className="h-4 w-4 text-amber-500" /> genietnsupport@gmail.com
+              <a href="mailto:genietnsupportteam@gmail.com" className="flex items-center gap-2 hover:text-ink dark:hover:text-white">
+                <Mail className="h-4 w-4 text-amber-500" /> genietnsupportteam@gmail.com
               </a>
             </div>
           </div>

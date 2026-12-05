@@ -266,7 +266,7 @@ export const RequestDetailsPanel: React.FC<RequestDetailsPanelProps> = ({ reques
               Call +91 93638 59553
             </a>{' '}
             or{' '}
-            <a href={`mailto:genietnsupport@gmail.com?subject=${encodeURIComponent(`Pickup ${r.requestNumber ? r.requestNumber.replace(/^REV-/i, 'GENIE-') : ''}`)}`} className="font-semibold text-ink underline-offset-2 hover:underline dark:text-white">
+            <a href={`mailto:genietnsupportteam@gmail.com?subject=${encodeURIComponent(`Pickup ${r.requestNumber ? r.requestNumber.replace(/^REV-/i, 'GENIE-') : ''}`)}`} className="font-semibold text-ink underline-offset-2 hover:underline dark:text-white">
               email support
             </a>
             .
