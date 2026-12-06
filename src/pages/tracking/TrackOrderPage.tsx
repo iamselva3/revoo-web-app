@@ -115,6 +115,7 @@ export const TrackOrderPage: React.FC = () => {
       [
         'COLLECTION_SCHEDULED',
         'ASSIGNED_FOR_COLLECTION',
+        'RECEIVED_BY_PARTNER',
         'COLLECTED',
         'RECEIVED_AT_INSPECTION_CENTRE',
         'UNDER_INSPECTION',
@@ -132,6 +133,7 @@ export const TrackOrderPage: React.FC = () => {
     }
     if (
       [
+        'RECEIVED_BY_PARTNER',
         'COLLECTED',
         'RECEIVED_AT_INSPECTION_CENTRE',
         'UNDER_INSPECTION',

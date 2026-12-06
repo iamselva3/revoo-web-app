@@ -7,6 +7,7 @@ export const STATUS_META: Record<string, { label: string; tone: StatusTone }> = 
   UNDER_REVIEW: { label: 'Under review', tone: 'amber' },
   COLLECTION_SCHEDULED: { label: 'Pickup scheduled', tone: 'sky' },
   ASSIGNED_FOR_COLLECTION: { label: 'Agent assigned', tone: 'sky' },
+  RECEIVED_BY_PARTNER: { label: 'Received by partner · Deal closed', tone: 'green' },
   COLLECTED: { label: 'Picked up', tone: 'violet' },
   RECEIVED_AT_INSPECTION_CENTRE: { label: 'At inspection centre', tone: 'violet' },
   UNDER_INSPECTION: { label: 'Under inspection', tone: 'violet' },
@@ -41,6 +42,7 @@ export const progressIndex = (status?: string): number => {
     case 'COLLECTION_SCHEDULED':
     case 'ASSIGNED_FOR_COLLECTION':
       return 1;
+    case 'RECEIVED_BY_PARTNER':
     case 'COLLECTED':
     case 'RECEIVED_AT_INSPECTION_CENTRE':
       return 2;

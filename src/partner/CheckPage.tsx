@@ -737,7 +737,9 @@ export const CheckPage: React.FC<{ partner: Partner }> = () => {
               {saved.outcome === 'AGREED' ? `Bought for ${formatINR(saved.finalAmount)}` : saved.outcome === 'DECLINED' ? 'Customer declined' : 'Not bought'}
             </h2>
             <p className="mt-1 text-sm text-slate-500 dark:text-neutral-400">
-              Saved to {req.requestNumber}. The Genie team can see it now{saved.difference < 0 ? ', including the lower price and why' : ''}.
+              {saved.outcome === 'AGREED'
+                ? `Status changed to Received by Partner (Deal Closed) for ${req.requestNumber}. Once Admin verifies and marks it Collected, the invoice will be sent to the customer.`
+                : `Saved to ${req.requestNumber}. The Genie team can see it now${saved.difference < 0 ? ', including the lower price and why' : ''}.`}
             </p>
             {saved.outcome === 'AGREED' && req.payout && (
               <div className="mt-4 rounded-2xl bg-slate-50 p-4 text-left text-sm text-slate-700 dark:bg-neutral-900 dark:text-neutral-200">
