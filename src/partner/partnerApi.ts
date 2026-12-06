@@ -60,6 +60,19 @@ export interface PartnerRequest {
 
 export type Outcome = 'AGREED' | 'DECLINED' | 'NOT_BUYABLE';
 
+export interface PartnerAssignment {
+  id: string;
+  requestNumber: string;
+  status: string;
+  device: { brandName?: string; modelName: string; storage?: string; imageUrl?: string };
+  customer: { fullName?: string; phone?: string };
+  pickupAddress: { street?: string; area?: string; city?: string; pincode?: string };
+  scheduledDate?: string;
+  timeSlot?: string;
+  quotedAmount: number;
+  doorstepCheck?: { outcome: Outcome; finalAmount: number; checkedAt: string };
+}
+
 export interface MyCheck {
   _id: string;
   requestNumber: string;
@@ -143,6 +156,7 @@ export const partnerApi = {
     return res.data.data as { token: string; partner: Partner };
   },
   me: async () => (await http.get('/partner/me')).data.data as Partner,
+  myAssignments: async () => (await http.get('/partner/assignments')).data.data as PartnerAssignment[],
   myChecks: async () => (await http.get('/partner/checks')).data.data as MyCheck[],
   getRequest: async (ref: string) => (await http.get(`/partner/requests/${encodeURIComponent(ref)}`)).data.data as PartnerRequest,
   price: async (ref: string, body: { variantId?: string; condition: any }, signal?: AbortSignal) =>

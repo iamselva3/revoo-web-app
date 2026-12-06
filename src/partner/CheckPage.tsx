@@ -313,6 +313,7 @@ export const CheckPage: React.FC<{ partner: Partner }> = () => {
       setDialog(null);
       setStep('done');
       queryClient.invalidateQueries({ queryKey: ['partner-checks'] });
+      queryClient.invalidateQueries({ queryKey: ['partner-assignments'] });
       queryClient.invalidateQueries({ queryKey: ['partner-request', ref] });
     } catch (err) {
       setSaveError(errorMessage(err));

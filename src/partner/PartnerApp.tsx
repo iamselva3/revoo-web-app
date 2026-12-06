@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, ChevronRight, KeyRound, Phone, QrCode, Search } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronRight, ClipboardList, KeyRound, MapPin, Phone, QrCode, Search } from 'lucide-react';
 import { GenieLogo } from '../components/brand/GenieLogo';
 import {
   PARTNER_SIGNED_OUT,
@@ -118,6 +118,12 @@ const HomePage: React.FC<{ partner: Partner; onSignOut: () => void }> = ({ partn
   const [scanning, setScanning] = useState(false);
   const [typed, setTyped] = useState(`GENIE-${new Date().getFullYear()}-`);
   const [error, setError] = useState<string | null>(null);
+  const assignments = useQuery({
+    queryKey: ['partner-assignments', partner.id],
+    queryFn: partnerApi.myAssignments,
+    refetchInterval: 30_000,
+    staleTime: 10_000,
+  });
   const checks = useQuery({ queryKey: ['partner-checks', partner.id], queryFn: partnerApi.myChecks, staleTime: 30_000 });
 
   const open = useCallback(
@@ -142,6 +148,87 @@ const HomePage: React.FC<{ partner: Partner; onSignOut: () => void }> = ({ partn
           <p className="text-sm text-slate-500 dark:text-neutral-400">Hi {partner.fullName.split(' ')[0]} · {partner.employeeCode}</p>
           <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-ink dark:text-white">Check a device</h1>
         </div>
+
+        {/* Pickups assigned to this partner from Admin */}
+        <section>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
+              <ClipboardList className="h-4 w-4 text-amber-500" />
+              Assigned to you
+            </h2>
+            {assignments.data && assignments.data.length > 0 && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
+                {assignments.data.length}
+              </span>
+            )}
+          </div>
+          {assignments.isLoading ? (
+            <div className="flex justify-center py-6 text-slate-400"><Spinner /></div>
+          ) : !assignments.data?.length ? (
+            <p className="surface p-4 text-center text-sm text-slate-500 dark:text-neutral-400">
+              No pickups assigned to you right now.
+            </p>
+          ) : (
+            <ul className="space-y-2.5">
+              {assignments.data.map((a) => {
+                const place = [a.pickupAddress.area, a.pickupAddress.city].filter(Boolean).join(', ');
+                return (
+                  <li key={a.id}>
+                    <button
+                      type="button"
+                      onClick={() => navigate(checkPath(a.requestNumber))}
+                      className="surface flex w-full items-start justify-between gap-3 p-4 text-left transition hover:border-amber-400 active:scale-[0.99] dark:hover:border-amber-400/60"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-amber-700 dark:text-amber-300">{a.requestNumber}</span>
+                          {a.doorstepCheck ? (
+                            <OutcomeBadge outcome={a.doorstepCheck.outcome} />
+                          ) : (
+                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300">
+                              Pending check
+                            </span>
+                          )}
+                        </div>
+                        <p className="truncate text-sm font-bold text-ink dark:text-white">
+                          {[a.device.brandName, a.device.modelName].filter(Boolean).join(' ')}
+                          {a.device.storage ? ` · ${a.device.storage}` : ''}
+                        </p>
+                        {a.customer.fullName && (
+                          <p className="truncate text-xs font-medium text-slate-600 dark:text-neutral-300">
+                            {a.customer.fullName}
+                            {a.customer.phone ? ` · ${a.customer.phone}` : ''}
+                          </p>
+                        )}
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-neutral-400">
+                          {place && (
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin className="h-3 w-3 text-slate-400" />
+                              {place}{a.pickupAddress.pincode ? ` - ${a.pickupAddress.pincode}` : ''}
+                            </span>
+                          )}
+                          {(a.scheduledDate || a.timeSlot) && (
+                            <span className="inline-flex items-center gap-1">
+                              <Calendar className="h-3 w-3 text-slate-400" />
+                              {a.scheduledDate ? new Date(a.scheduledDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}
+                              {a.timeSlot ? ` · ${a.timeSlot.split('(')[0].trim()}` : ''}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-sm font-bold text-ink dark:text-white">{formatINR(a.doorstepCheck?.finalAmount ?? a.quotedAmount)}</p>
+                        <span className="mt-1 inline-flex items-center gap-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                          Open <ChevronRight className="h-3.5 w-3.5" />
+                        </span>
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
 
         <button
           type="button"
