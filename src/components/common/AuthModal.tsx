@@ -94,7 +94,7 @@ const OtpInput: React.FC<{ value: string; onChange: (v: string) => void; disable
 };
 
 export const AuthModal: React.FC = () => {
-  const { isAuthModalOpen, closeAuthModal, loginWithAuthData } = useAuth();
+  const { isAuthModalOpen, authModalOptions, closeAuthModal, loginWithAuthData } = useAuth();
 
   const [step, setStep] = useState<'start' | 'code'>('start');
   const [email, setEmail] = useState('');
@@ -140,6 +140,7 @@ export const AuthModal: React.FC = () => {
   if (!isAuthModalOpen) return null;
 
   const handleGoogle = async () => {
+    if (isGoogleLoading || isSending) return;
     setErrorMsg(null);
     setIsGoogleLoading(true);
     try {
@@ -180,6 +181,7 @@ export const AuthModal: React.FC = () => {
 
   const sendCode = async (e?: React.FormEvent) => {
     e?.preventDefault();
+    if (isSending || isGoogleLoading) return;
     const clean = email.trim().toLowerCase();
     if (!EMAIL_PATTERN.test(clean)) {
       setErrorMsg('Please enter a valid email address.');
@@ -291,7 +293,7 @@ export const AuthModal: React.FC = () => {
                     className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-11 pr-4 text-sm font-medium text-ink outline-none transition focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-300/30 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white"
                   />
                 </div>
-                <button type="submit" disabled={isSending} className="btn-genie w-full">
+                <button type="submit" disabled={isSending || isGoogleLoading} className="btn-genie w-full">
                   {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Send code <ArrowRight className="h-4 w-4" /></>}
                 </button>
               </form>
@@ -335,6 +337,23 @@ export const AuthModal: React.FC = () => {
                 Can't find it? Check your spam or promotions folder.
               </p>
             </form>
+          )}
+
+          {authModalOptions?.onContinueAsGuest && (
+            <div className="mt-5 border-t border-slate-100 pt-4 dark:border-neutral-800">
+              <button
+                type="button"
+                onClick={() => {
+                  const cb = authModalOptions.onContinueAsGuest;
+                  closeAuthModal();
+                  cb?.();
+                }}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-amber-300 bg-amber-50/70 px-4 text-xs font-bold text-ink transition hover:bg-amber-100 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200 dark:hover:bg-amber-400/20"
+              >
+                <span>{authModalOptions.guestLabel || 'Continue without login · Book doorstep pickup'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           )}
 
           <p className="mt-6 text-center text-[11px] leading-relaxed text-slate-400 dark:text-neutral-500">

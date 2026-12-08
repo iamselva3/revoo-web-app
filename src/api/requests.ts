@@ -26,7 +26,12 @@ export interface SubmitBuybackPayload {
 export const requestApi = {
   submitBuybackRequest: async (payload: SubmitBuybackPayload): Promise<BuybackRequest> => {
     const res = await apiClient.post('/requests', payload);
-    return res.data?.data;
+    const data = res.data?.data || {};
+    return {
+      ...data,
+      confirmationEmailSent: res.data?.confirmationEmailSent,
+      confirmationEmail: res.data?.confirmationEmail,
+    };
   },
 
   getMyRequests: async (): Promise<BuybackRequest[]> => {
@@ -44,7 +49,15 @@ export const requestApi = {
       return res.data?.data || null;
     } catch (err: any) {
       const status = err?.response?.status;
-      if (status === 404) return null;
+      if (status === 401 || status === 403 || status === 404) {
+        try {
+          const pub = await apiClient.get(`/requests/track/${encodeURIComponent(id.trim())}`);
+          return pub.data?.data || null;
+        } catch (pubErr: any) {
+          if (pubErr?.response?.status === 404 || pubErr?.response?.status === 400) return null;
+          throw pubErr;
+        }
+      }
       throw err;
     }
   },

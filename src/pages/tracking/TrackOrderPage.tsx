@@ -31,13 +31,34 @@ export const TrackOrderPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // If user is logged in, auto-load their requests; clear all state on logout or 0 bookings
+  // If user is logged in, auto-load their requests; otherwise support direct lookup by ?id=GENIE-...
   useEffect(() => {
+    const reqId = searchParams.get('id')?.trim();
     if (!user) {
       setRequests([]);
-      setSelectedRequest(null);
       setErrorMsg(null);
-      return;
+      if (!reqId) {
+        setSelectedRequest(null);
+        return;
+      }
+      let live = true;
+      setIsLoading(true);
+      requestApi
+        .getRequestById(reqId)
+        .then((item) => {
+          if (!live) return;
+          setSelectedRequest(item);
+          if (!item) setErrorMsg('No booking found for this Request ID. Please verify your reference number.');
+        })
+        .catch(() => {
+          if (live) setErrorMsg('No booking found for this Request ID. Please verify your reference number.');
+        })
+        .finally(() => {
+          if (live) setIsLoading(false);
+        });
+      return () => {
+        live = false;
+      };
     }
     let live = true;
     setSelectedRequest(null);
@@ -46,7 +67,6 @@ export const TrackOrderPage: React.FC = () => {
       const safeList = list || [];
       setRequests(safeList);
       if (safeList.length > 0) {
-        const reqId = searchParams.get('id');
         const found = reqId ? safeList.find((r) => r.requestNumber === reqId || r._id === reqId) : safeList[0];
         setSelectedRequest(found || safeList[0]);
       } else {
@@ -66,16 +86,10 @@ export const TrackOrderPage: React.FC = () => {
     e.preventDefault();
     if (!query.trim()) return;
 
-    if (!user) {
-      setErrorMsg('Please log in to look up your pickup request.');
-      openAuthModal();
-      return;
-    }
-
     setIsLoading(true);
     setErrorMsg(null);
     try {
-      // Find locally first or search API
+      // Find locally first or search API (falls back to public /requests/track/:requestNumber for guests)
       const found = requests.find(
         (r) => r.requestNumber?.toLowerCase() === query.trim().toLowerCase() || r._id === query.trim()
       );
@@ -89,14 +103,8 @@ export const TrackOrderPage: React.FC = () => {
           setErrorMsg('No booking found for this Request ID. Please verify your reference number.');
         }
       }
-    } catch (err: any) {
-      const status = err?.response?.status;
-      if (status === 401 || status === 403) {
-        setErrorMsg('Please log in to view your pickup request.');
-        openAuthModal();
-      } else {
-        setErrorMsg('No booking found with this ID.');
-      }
+    } catch {
+      setErrorMsg('No booking found with this ID.');
     } finally {
       setIsLoading(false);
     }

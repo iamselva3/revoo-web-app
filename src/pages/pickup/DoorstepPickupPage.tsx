@@ -37,8 +37,16 @@ export const DoorstepPickupPage: React.FC = () => {
   const { location: savedLocation, detectLocation, saveLocation, isDetecting } = useUserLocation();
   const [locationError, setLocationError] = useState<string | null>(null);
 
-  // Retrieved device session from valuation flow
+  // Retrieved device session from valuation flow & guest sell opt-in
   const [bookingData, setBookingData] = useState<any>(null);
+  const [guestSellEnabled, setGuestSellEnabled] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('revoo_guest_sell') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const isGuestSell = !isBuyMode && !user;
 
   // Address fields
   const [fullName, setFullName] = useState<string>('');
@@ -153,7 +161,11 @@ export const DoorstepPickupPage: React.FC = () => {
     e.preventDefault();
     setErrorMsg(null);
     if (altPhone && altPhone === phone) {
-      setErrorMsg('Your alternative number is the same as your phone number. Enter a different number, or leave it empty.');
+      setErrorMsg(
+        isGuestSell
+          ? 'Your alternative number is the same as your phone number. Please enter a different 10-digit number.'
+          : 'Your alternative number is the same as your phone number. Enter a different number, or leave it empty.'
+      );
       return;
     }
 
@@ -219,9 +231,46 @@ export const DoorstepPickupPage: React.FC = () => {
       navigate('/sell');
       return;
     }
-    if (!user) {
-      openAuthModal();
+    if (!user && !guestSellEnabled) {
+      openAuthModal({
+        guestLabel: 'Continue without login · Book doorstep pickup',
+        onContinueAsGuest: () => {
+          try {
+            sessionStorage.setItem('revoo_guest_sell', '1');
+          } catch {
+            // ignore
+          }
+          setGuestSellEnabled(true);
+        },
+      });
       return;
+    }
+
+    if (isGuestSell) {
+      if (!fullName.trim()) {
+        setErrorMsg('Please enter your full name.');
+        return;
+      }
+      if (!/^[6-9]\d{9}$/.test(phone)) {
+        setErrorMsg('Please enter a valid 10-digit mobile number.');
+        return;
+      }
+      if (!/^[6-9]\d{9}$/.test(altPhone)) {
+        setErrorMsg('Please enter a valid 10-digit alternative phone number.');
+        return;
+      }
+      if (altPhone === phone) {
+        setErrorMsg('Alternative phone number must be different from your primary phone number.');
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(customerEmail.trim())) {
+        setErrorMsg('Please enter a valid email address so we can send your booking number.');
+        return;
+      }
+      if (!addressLine1.trim() || !addressLine2.trim() || !city.trim() || !state.trim() || !/^\d{6}$/.test(pincode)) {
+        setErrorMsg('Please fill in all address fields (street, area/locality, pincode, state and city).');
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -235,14 +284,14 @@ export const DoorstepPickupPage: React.FC = () => {
         conditions: bookingData.conditions,
         indicativeValuation: bookingData.indicativeValuation,
         pickupAddress: {
-          fullName,
+          fullName: fullName.trim(),
           phone,
           alternatePhone: altPhone || undefined,
           email: customerEmail.trim() || undefined,
-          addressLine1,
-          addressLine2,
-          city,
-          state,
+          addressLine1: addressLine1.trim(),
+          addressLine2: addressLine2.trim(),
+          city: city.trim(),
+          state: state.trim(),
           pincode,
         },
         scheduledPickupDate: pickupDate,
@@ -253,8 +302,13 @@ export const DoorstepPickupPage: React.FC = () => {
       };
 
       const result = await requestApi.submitBuybackRequest(payload);
-      setSuccessBooking(result || { requestNumber: 'GENIE-' + Math.floor(100000 + Math.random() * 900000) });
+      setSuccessBooking({
+        ...(result || { requestNumber: 'GENIE-' + Math.floor(100000 + Math.random() * 900000) }),
+        _bookedAsGuest: isGuestSell,
+        _sentToEmail: customerEmail.trim() || (result as any)?.confirmationEmail,
+      });
       sessionStorage.removeItem('revoo_pending_booking');
+      sessionStorage.removeItem('revoo_guest_sell');
 
       confetti({
         particleCount: 100,
@@ -322,6 +376,10 @@ export const DoorstepPickupPage: React.FC = () => {
       );
     }
 
+    const confirmedRef = successBooking.requestNumber
+      ? successBooking.requestNumber.replace(/^REV-/i, 'GENIE-')
+      : 'GENIE-89421';
+
     return (
       <div className="w-full max-w-lg mx-auto px-4 py-16 text-center space-y-6 animate-fade-in">
         <div className="w-20 h-20 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto dark:bg-amber-400/10 dark:text-amber-300">
@@ -333,9 +391,21 @@ export const DoorstepPickupPage: React.FC = () => {
             Doorstep Pickup Confirmed!
           </h1>
           <p className="text-xs text-slate-500">
-            Booking ID: <strong className="text-slate-900 font-mono">{successBooking.requestNumber ? successBooking.requestNumber.replace(/^REV-/i, 'GENIE-') : 'GENIE-89421'}</strong>
+            Booking ID: <strong className="text-slate-900 font-mono">{confirmedRef}</strong>
           </p>
         </div>
+
+        {successBooking._bookedAsGuest && (successBooking._sentToEmail || customerEmail) && (
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-left text-xs text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
+            <p className="font-bold">
+              Booking number <span className="font-mono">{confirmedRef}</span> has been sent to{' '}
+              <span className="underline">{successBooking._sentToEmail || customerEmail}</span>.
+            </p>
+            <p className="mt-1 text-[11px] opacity-90">
+              Once our pickup partner verifies your device at your doorstep, all confirmation and verification details will also be sent to this email.
+            </p>
+          </div>
+        )}
 
         <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-card text-left space-y-4 text-xs">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -356,7 +426,7 @@ export const DoorstepPickupPage: React.FC = () => {
 
         <div className="flex flex-col gap-2 pt-2">
           <button
-            onClick={() => navigate('/track')}
+            onClick={() => navigate(`/track?id=${encodeURIComponent(confirmedRef)}`)}
             className="w-full py-3.5 rounded-2xl btn-genie w-full"
           >
             Track Live Request Status
@@ -372,8 +442,8 @@ export const DoorstepPickupPage: React.FC = () => {
     );
   }
 
-  // 1. Unauthenticated Gate for Sell Flow (buy checkout supports both guest and logged-in buyers)
-  if (!isBuyMode && !user) {
+  // 1. Auth choice for Sell Flow when neither logged in nor guest-sell chosen yet (buy checkout supports both)
+  if (!isBuyMode && !user && !guestSellEnabled) {
     return (
       <div className="w-full max-w-md mx-auto px-4 py-16 sm:py-24 text-center space-y-6 animate-fade-in">
         <div className="w-16 h-16 rounded-3xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto dark:bg-amber-400/10 dark:text-amber-300">
@@ -382,10 +452,10 @@ export const DoorstepPickupPage: React.FC = () => {
 
         <div className="space-y-2">
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Please Log In to Continue
+            Book Your Free Doorstep Pickup
           </h1>
           <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
-            Log in with Google or your email to confirm your pickup address and lock in your price.
+            Log in with Google or email to save your booking to your account, or continue without login and receive your booking code by email.
           </p>
         </div>
 
@@ -411,10 +481,38 @@ export const DoorstepPickupPage: React.FC = () => {
 
         <div className="space-y-2.5 pt-2">
           <button
-            onClick={openAuthModal}
+            onClick={() =>
+              openAuthModal({
+                guestLabel: 'Continue without login · Book doorstep pickup',
+                onContinueAsGuest: () => {
+                  try {
+                    sessionStorage.setItem('revoo_guest_sell', '1');
+                  } catch {
+                    // ignore
+                  }
+                  setGuestSellEnabled(true);
+                },
+              })
+            }
             className="w-full py-4 rounded-2xl btn-genie w-full !py-4 !text-base"
           >
             <span>Log in to continue</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              try {
+                sessionStorage.setItem('revoo_guest_sell', '1');
+              } catch {
+                // ignore
+              }
+              setGuestSellEnabled(true);
+            }}
+            className="w-full py-3.5 rounded-2xl border border-slate-300 bg-white text-xs font-extrabold text-slate-800 hover:bg-slate-50 transition flex items-center justify-center gap-2 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+          >
+            <span>Continue without login · Book doorstep pickup</span>
             <ArrowRight className="w-4 h-4" />
           </button>
 
@@ -548,6 +646,15 @@ export const DoorstepPickupPage: React.FC = () => {
         )
       )}
 
+      {isGuestSell && (
+        <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-950 text-xs dark:bg-indigo-500/10 dark:border-indigo-400/30 dark:text-indigo-100">
+          <p className="font-bold">Guest Doorstep Verification Booking (No Login Required)</p>
+          <p className="mt-1 text-[11px] opacity-85">
+            All contact details (including email &amp; alternative phone number) and complete pickup address fields are required. Your booking number and doorstep verification details will be emailed directly to you.
+          </p>
+        </div>
+      )}
+
       {errorMsg && (
         <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
           {errorMsg}
@@ -589,11 +696,13 @@ export const DoorstepPickupPage: React.FC = () => {
             </div>
             <div>
               <label htmlFor="pickup-alt-phone" className="block text-xs font-bold text-slate-700 mb-1">
-                Alternative phone number <span className="font-medium text-slate-400">(optional)</span>
+                Alternative phone number{' '}
+                {!isGuestSell && <span className="font-medium text-slate-400">(optional)</span>}
               </label>
               <input
                 id="pickup-alt-phone"
                 type="tel"
+                required={isGuestSell}
                 inputMode="numeric"
                 autoComplete="tel"
                 pattern="[6-9][0-9]{9}"
@@ -607,7 +716,9 @@ export const DoorstepPickupPage: React.FC = () => {
               />
               <p id="pickup-alt-phone-hint" className={`mt-1 text-[11px] ${altPhone && altPhone === phone ? 'font-semibold text-amber-700' : 'text-slate-500'}`}>
                 {altPhone && altPhone === phone
-                  ? 'This is the same as your phone number. Enter a different one, or leave it empty.'
+                  ? isGuestSell
+                    ? 'Must be different from your primary phone number.'
+                    : 'This is the same as your phone number. Enter a different one, or leave it empty.'
                   : "We'll call this if we can't reach you on your main number."}
               </p>
             </div>
@@ -615,13 +726,17 @@ export const DoorstepPickupPage: React.FC = () => {
               <label htmlFor="pickup-email" className="block text-xs font-bold text-slate-700 mb-1">
                 Email Address{' '}
                 <span className="font-medium text-slate-400">
-                  {isBuyMode ? '(for order invoice)' : '(for booking confirmation & final invoice)'}
+                  {isBuyMode
+                    ? '(for order invoice)'
+                    : isGuestSell
+                      ? '(required · booking number & verification details sent here)'
+                      : '(for booking confirmation & final invoice)'}
                 </span>
               </label>
               <input
                 id="pickup-email"
                 type="email"
-                required={isBuyMode}
+                required={isBuyMode || isGuestSell}
                 placeholder="you@example.com"
                 value={customerEmail}
                 onChange={(e) => setCustomerEmail(e.target.value)}
@@ -662,9 +777,12 @@ export const DoorstepPickupPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Area / Locality (optional)</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Area / Locality {!isGuestSell && <span className="font-medium text-slate-400">(optional)</span>}
+              </label>
               <input
                 type="text"
+                required={isGuestSell}
                 placeholder={areaOptions.length ? `e.g. ${areaOptions[0]}` : 'e.g. Anna Nagar'}
                 list="pickup-area-options"
                 autoComplete="off"

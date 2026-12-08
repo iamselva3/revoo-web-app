@@ -15,6 +15,11 @@ import {
   storeSession,
 } from '../api/client';
 
+export interface AuthModalOptions {
+  onContinueAsGuest?: () => void;
+  guestLabel?: string;
+}
+
 interface AuthContextType {
   user: CustomerUser | null;
   token: string | null;
@@ -24,7 +29,8 @@ interface AuthContextType {
   /** Replace the cached profile after an edit (keeps the navbar and forms in sync). */
   updateUser: (user: CustomerUser) => void;
   isAuthModalOpen: boolean;
-  openAuthModal: () => void;
+  authModalOptions: AuthModalOptions | null;
+  openAuthModal: (options?: AuthModalOptions | React.SyntheticEvent | unknown) => void;
   closeAuthModal: () => void;
 }
 
@@ -55,6 +61,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<CustomerUser | null>(() => (hasSession() ? readCachedUser() : null));
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+  const [authModalOptions, setAuthModalOptions] = useState<AuthModalOptions | null>(null);
 
   const resetState = useCallback(() => {
     setToken(null);
@@ -135,6 +142,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToken(accessToken);
     setUser(customerUser);
     setIsAuthModalOpen(false);
+    setAuthModalOptions(null);
   };
 
   const logout = () => {
@@ -158,8 +166,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           cacheUser(next);
         },
         isAuthModalOpen,
-        openAuthModal: () => setIsAuthModalOpen(true),
-        closeAuthModal: () => setIsAuthModalOpen(false),
+        authModalOptions,
+        openAuthModal: (options?: AuthModalOptions | React.SyntheticEvent | unknown) => {
+          const validOptions =
+            options &&
+            typeof options === 'object' &&
+            !('nativeEvent' in options) &&
+            ('onContinueAsGuest' in options || 'guestLabel' in options)
+              ? (options as AuthModalOptions)
+              : null;
+          setAuthModalOptions(validOptions);
+          setIsAuthModalOpen(true);
+        },
+        closeAuthModal: () => {
+          setIsAuthModalOpen(false);
+          setAuthModalOptions(null);
+        },
       }}
     >
       {children}

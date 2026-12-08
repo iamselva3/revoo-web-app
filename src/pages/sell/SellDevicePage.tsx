@@ -206,6 +206,13 @@ export const SellDevicePage: React.FC = () => {
   const [quote, setQuote] = useState<QuoteState | null>(null);
   const [isCalculating, setIsCalculating] = useState(false);
   const [calcError, setCalcError] = useState<string | null>(null);
+  const [guestSell, setGuestSell] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('revoo_guest_sell') === '1';
+    } catch {
+      return false;
+    }
+  });
   const pendingCalc = useRef(false);
 
   useEffect(() => setQuote(null), [storageKey]);
@@ -215,12 +222,23 @@ export const SellDevicePage: React.FC = () => {
     if (step === 'quote' && !quote && model && selectedVariant) go({ step: 'evaluate' }, true);
   }, [step, quote, model, selectedVariant]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const calculate = useCallback(async () => {
+  const calculate = useCallback(async (allowGuest = false) => {
     if (!model || !selectedVariant) return;
-    if (!user) {
+    if (!user && !allowGuest && !guestSell) {
       pendingCalc.current = true;
-      setCalcError('Log in to see your exact price. It only takes a moment.');
-      openAuthModal();
+      setCalcError('Log in or continue without login to see your exact price.');
+      openAuthModal({
+        guestLabel: 'Continue without login · Book doorstep pickup',
+        onContinueAsGuest: () => {
+          try {
+            sessionStorage.setItem('revoo_guest_sell', '1');
+          } catch {
+            // ignore
+          }
+          setGuestSell(true);
+          void calculate(true);
+        },
+      });
       return;
     }
     pendingCalc.current = false;
@@ -254,7 +272,7 @@ export const SellDevicePage: React.FC = () => {
     } finally {
       setIsCalculating(false);
     }
-  }, [model, selectedVariant, user, answers, brandName, openAuthModal, go]);
+  }, [model, selectedVariant, user, guestSell, answers, brandName, openAuthModal, go]);
 
   // Continue automatically once the customer signs in from the price gate
   useEffect(() => {
