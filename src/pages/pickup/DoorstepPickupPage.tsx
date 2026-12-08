@@ -233,7 +233,7 @@ export const DoorstepPickupPage: React.FC = () => {
     }
     if (!user && !guestSellEnabled) {
       openAuthModal({
-        guestLabel: 'Continue without login · Book doorstep pickup',
+        guestLabel: 'Continue without login',
         onContinueAsGuest: () => {
           try {
             sessionStorage.setItem('revoo_guest_sell', '1');
@@ -483,7 +483,7 @@ export const DoorstepPickupPage: React.FC = () => {
           <button
             onClick={() =>
               openAuthModal({
-                guestLabel: 'Continue without login · Book doorstep pickup',
+                guestLabel: 'Continue without login',
                 onContinueAsGuest: () => {
                   try {
                     sessionStorage.setItem('revoo_guest_sell', '1');
@@ -510,9 +510,9 @@ export const DoorstepPickupPage: React.FC = () => {
               }
               setGuestSellEnabled(true);
             }}
-            className="w-full py-3.5 rounded-2xl border border-slate-300 bg-white text-xs font-extrabold text-slate-800 hover:bg-slate-50 transition flex items-center justify-center gap-2 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+            className="btn-genie w-full !py-4 !text-base"
           >
-            <span>Continue without login · Book doorstep pickup</span>
+            <span>Continue without login</span>
             <ArrowRight className="w-4 h-4" />
           </button>
 

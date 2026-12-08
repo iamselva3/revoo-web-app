@@ -228,7 +228,7 @@ export const SellDevicePage: React.FC = () => {
       pendingCalc.current = true;
       setCalcError('Log in or continue without login to see your exact price.');
       openAuthModal({
-        guestLabel: 'Continue without login · Book doorstep pickup',
+        guestLabel: 'Continue without login',
         onContinueAsGuest: () => {
           try {
             sessionStorage.setItem('revoo_guest_sell', '1');
