@@ -21,7 +21,7 @@ const LEGAL_LAST_UPDATED_ISO = '2026-11-11';
 
 export const SUPPORT_EMAIL = 'genietnsupportteam@gmail.com';
 export const SUPPORT_PHONE_DISPLAY = '+91 93638 59553';
-const SUPPORT_PHONE_TEL = '+919363859553';
+const SUPPORT_PHONE_TEL = '+918300862755';
 export const SUPPORT_HOURS = '9 AM – 9 PM IST';
 
 /** Distance (px) below the viewport top at which a section counts as "current". */
@@ -307,11 +307,10 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({ icon: Icon, title, sum
                       href={`#${section.id}`}
                       onClick={(e) => handleTocClick(e, section.id)}
                       aria-current={isActive ? 'location' : undefined}
-                      className={`flex gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
-                        isActive
+                      className={`flex gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${isActive
                           ? 'bg-amber-50 font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-400'
                           : 'text-slate-600 hover:bg-slate-50 dark:text-neutral-300 dark:hover:bg-neutral-900'
-                      }`}
+                        }`}
                     >
                       <span className="w-5 shrink-0 text-right tabular-nums opacity-70">{index + 1}.</span>
                       <span className="min-w-0 break-words">{section.title}</span>
@@ -342,11 +341,10 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({ icon: Icon, title, sum
                         href={`#${section.id}`}
                         onClick={(e) => handleTocClick(e, section.id)}
                         aria-current={isActive ? 'location' : undefined}
-                        className={`-ml-px flex gap-2 border-l-2 py-1.5 pl-3 pr-2 text-[13px] leading-snug transition-colors ${
-                          isActive
+                        className={`-ml-px flex gap-2 border-l-2 py-1.5 pl-3 pr-2 text-[13px] leading-snug transition-colors ${isActive
                             ? 'border-amber-500 bg-amber-50/70 font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-400'
                             : 'border-transparent text-slate-500 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 dark:text-neutral-400 dark:hover:border-neutral-600 dark:hover:bg-neutral-900'
-                        }`}
+                          }`}
                       >
                         <span className="w-5 shrink-0 tabular-nums opacity-70">{index + 1}.</span>
                         <span className="min-w-0">{section.title}</span>

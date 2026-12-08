@@ -61,7 +61,7 @@ export const Footer: React.FC = () => {
               Sell your old phone for the best price, picked up free from your door and paid before our agent leaves.
             </p>
             <div className="space-y-2 text-[13px] text-slate-600 dark:text-neutral-400">
-              <a href="tel:+919363859553" className="flex items-center gap-2 hover:text-ink dark:hover:text-white">
+              <a href="tel:+918300862755" className="flex items-center gap-2 hover:text-ink dark:hover:text-white">
                 <Phone className="h-4 w-4 text-amber-500" /> +91 93638 59553 <span className="text-xs">(9 AM – 9 PM)</span>
               </a>
               <a href="mailto:genietnsupportteam@gmail.com" className="flex items-center gap-2 hover:text-ink dark:hover:text-white">

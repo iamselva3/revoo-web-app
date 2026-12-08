@@ -170,9 +170,8 @@ export const RequestDetailsPanel: React.FC<RequestDetailsPanelProps> = ({ reques
                     <span className="relative flex w-full items-center">
                       <span className={`h-0.5 flex-1 ${i === 0 ? 'opacity-0' : done ? 'bg-amber-400' : 'bg-slate-200 dark:bg-neutral-800'}`} />
                       <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                          done ? 'bg-amber-400 text-[#1a1033]' : 'bg-slate-100 text-slate-400 dark:bg-neutral-900 dark:text-neutral-600'
-                        }`}
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${done ? 'bg-amber-400 text-[#1a1033]' : 'bg-slate-100 text-slate-400 dark:bg-neutral-900 dark:text-neutral-600'
+                          }`}
                       >
                         {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
                       </span>
@@ -262,7 +261,7 @@ export const RequestDetailsPanel: React.FC<RequestDetailsPanelProps> = ({ reques
 
           <div className="rounded-3xl bg-[#faf9fd] p-4 text-sm text-slate-600 dark:bg-neutral-900 dark:text-neutral-300">
             Need to reschedule, cancel or change your number?{' '}
-            <a href="tel:+919363859553" className="font-semibold text-ink underline-offset-2 hover:underline dark:text-white">
+            <a href="tel:+918300862755" className="font-semibold text-ink underline-offset-2 hover:underline dark:text-white">
               Call +91 93638 59553
             </a>{' '}
             or{' '}
