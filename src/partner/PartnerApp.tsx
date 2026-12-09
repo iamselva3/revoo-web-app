@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Calendar, ChevronRight, ClipboardList, KeyRound, MapPin, Phone, QrCode, Search } from 'lucide-react';
@@ -118,6 +118,7 @@ const HomePage: React.FC<{ partner: Partner; onSignOut: () => void }> = ({ partn
   const [scanning, setScanning] = useState(false);
   const [typed, setTyped] = useState(`GENIE-${new Date().getFullYear()}-`);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<'PENDING' | 'DONE'>('PENDING');
   const assignments = useQuery({
     queryKey: ['partner-assignments', partner.id],
     queryFn: partnerApi.myAssignments,
@@ -125,6 +126,33 @@ const HomePage: React.FC<{ partner: Partner; onSignOut: () => void }> = ({ partn
     staleTime: 10_000,
   });
   const checks = useQuery({ queryKey: ['partner-checks', partner.id], queryFn: partnerApi.myChecks, staleTime: 30_000 });
+
+  const pendingAssignments = useMemo(() => {
+    const raw = (assignments.data || []).filter((a) => !a.doorstepCheck);
+    return [...raw].sort(
+      (a: any, b: any) =>
+        new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()
+    );
+  }, [assignments.data]);
+
+  const doneOrders = useMemo(() => {
+    const list = [...(checks.data || [])];
+    const seen = new Set(list.map((c) => c.requestNumber));
+    for (const a of (assignments.data || []) as any[]) {
+      if (!a.doorstepCheck || seen.has(a.requestNumber)) continue;
+      list.push({
+        _id: a.id,
+        requestNumber: a.requestNumber,
+        device: a.device,
+        quotedAmount: a.quotedAmount,
+        finalAmount: a.doorstepCheck.finalAmount ?? a.quotedAmount,
+        difference: (a.doorstepCheck.finalAmount ?? a.quotedAmount) - a.quotedAmount,
+        outcome: a.doorstepCheck.outcome,
+        createdAt: a.doorstepCheck.checkedAt || a.updatedAt || a.createdAt,
+      });
+    }
+    return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [assignments.data, checks.data]);
 
   const open = useCallback(
     (text: string) => {
@@ -149,167 +177,197 @@ const HomePage: React.FC<{ partner: Partner; onSignOut: () => void }> = ({ partn
           <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-ink dark:text-white">Check a device</h1>
         </div>
 
-        {/* Pickups assigned to this partner from Admin */}
-        <section>
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
-              <ClipboardList className="h-4 w-4 text-amber-500" />
-              Assigned to you
-            </h2>
-            {assignments.data && assignments.data.length > 0 && (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
-                {assignments.data.length}
+        {/* Separate tabs for Pending Pickups vs Already Done Orders */}
+        <div className="grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-slate-100 p-1 dark:border-neutral-800 dark:bg-neutral-900">
+          <button
+            type="button"
+            onClick={() => setTab('PENDING')}
+            className={`rounded-xl py-2.5 text-xs font-bold transition ${
+              tab === 'PENDING'
+                ? 'bg-white text-ink shadow-xs dark:bg-amber-400 dark:text-black'
+                : 'text-slate-600 dark:text-neutral-400'
+            }`}
+          >
+            Pending ({pendingAssignments.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('DONE')}
+            className={`rounded-xl py-2.5 text-xs font-bold transition ${
+              tab === 'DONE'
+                ? 'bg-white text-ink shadow-xs dark:bg-amber-400 dark:text-black'
+                : 'text-slate-600 dark:text-neutral-400'
+            }`}
+          >
+            Already Done ({doneOrders.length})
+          </button>
+        </div>
+
+        {tab === 'PENDING' ? (
+          <>
+            {/* Pickups assigned to this partner from Admin (recent first) */}
+            <section>
+              <div className="mb-2 flex items-center justify-between">
+                <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
+                  <ClipboardList className="h-4 w-4 text-amber-500" />
+                  Assigned to you
+                </h2>
+                {pendingAssignments.length > 0 && (
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
+                    {pendingAssignments.length}
+                  </span>
+                )}
+              </div>
+              {assignments.isLoading ? (
+                <div className="flex justify-center py-6 text-slate-400"><Spinner /></div>
+              ) : !pendingAssignments.length ? (
+                <p className="surface p-4 text-center text-sm text-slate-500 dark:text-neutral-400">
+                  No pending pickups assigned to you right now.
+                </p>
+              ) : (
+                <ul className="space-y-2.5">
+                  {pendingAssignments.map((a) => {
+                    const place = [a.pickupAddress.area, a.pickupAddress.city].filter(Boolean).join(', ');
+                    return (
+                      <li key={a.id}>
+                        <button
+                          type="button"
+                          onClick={() => navigate(checkPath(a.requestNumber))}
+                          className="surface flex w-full items-start justify-between gap-3 p-4 text-left transition hover:border-amber-400 active:scale-[0.99] dark:hover:border-amber-400/60"
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-xs font-bold text-amber-700 dark:text-amber-300">{a.requestNumber}</span>
+                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300">
+                                Pending check
+                              </span>
+                            </div>
+                            <p className="truncate text-sm font-bold text-ink dark:text-white">
+                              {[a.device.brandName, a.device.modelName].filter(Boolean).join(' ')}
+                              {a.device.storage ? ` · ${a.device.storage}` : ''}
+                            </p>
+                            {a.customer.fullName && (
+                              <p className="truncate text-xs font-medium text-slate-600 dark:text-neutral-300">
+                                {a.customer.fullName}
+                                {a.customer.phone ? ` · ${a.customer.phone}` : ''}
+                              </p>
+                            )}
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-neutral-400">
+                              {place && (
+                                <span className="inline-flex items-center gap-1">
+                                  <MapPin className="h-3 w-3 text-slate-400" />
+                                  {place}{a.pickupAddress.pincode ? ` - ${a.pickupAddress.pincode}` : ''}
+                                </span>
+                              )}
+                              {(a.scheduledDate || a.timeSlot) && (
+                                <span className="inline-flex items-center gap-1">
+                                  <Calendar className="h-3 w-3 text-slate-400" />
+                                  {a.scheduledDate ? new Date(a.scheduledDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}
+                                  {a.timeSlot ? ` · ${a.timeSlot.split('(')[0].trim()}` : ''}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="text-sm font-bold text-ink dark:text-white">{formatINR(a.quotedAmount)}</p>
+                            <span className="mt-1 inline-flex items-center gap-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                              Open <ChevronRight className="h-3.5 w-3.5" />
+                            </span>
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
+            <button
+              type="button"
+              onClick={() => setScanning(true)}
+              className="flex w-full items-center gap-4 rounded-3xl bg-ink p-5 text-left text-white shadow-soft transition active:scale-[0.99] dark:bg-amber-400 dark:text-black"
+            >
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 dark:bg-black/10">
+                <QrCode className="h-7 w-7" />
               </span>
-            )}
-          </div>
-          {assignments.isLoading ? (
-            <div className="flex justify-center py-6 text-slate-400"><Spinner /></div>
-          ) : !assignments.data?.length ? (
-            <p className="surface p-4 text-center text-sm text-slate-500 dark:text-neutral-400">
-              No pickups assigned to you right now.
-            </p>
-          ) : (
-            <ul className="space-y-2.5">
-              {assignments.data.map((a) => {
-                const place = [a.pickupAddress.area, a.pickupAddress.city].filter(Boolean).join(', ');
-                return (
-                  <li key={a.id}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-bold">Scan the booking QR</span>
+                <span className="block text-sm opacity-75">The customer shows it from their Genie booking</span>
+              </span>
+              <ChevronRight className="h-5 w-5 opacity-60" />
+            </button>
+
+            <form
+              className="surface p-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                open(typed);
+              }}
+            >
+              <label htmlFor="booking-number" className="text-sm font-semibold text-ink dark:text-white">
+                Or type the booking number
+              </label>
+              <div className="mt-2 flex gap-2">
+                <input
+                  id="booking-number"
+                  value={typed}
+                  onChange={(e) => setTyped(e.target.value.toUpperCase())}
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="h-12 min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 font-mono text-base tracking-wide outline-none focus:border-ink focus:ring-4 focus:ring-slate-200/60 dark:border-neutral-800 dark:bg-neutral-950 dark:focus:border-amber-400 dark:focus:ring-amber-400/20"
+                />
+                <button type="submit" className="btn-genie shrink-0 !px-4" aria-label="Open booking">
+                  <Search className="h-5 w-5" />
+                </button>
+              </div>
+              {error && <p className="mt-2 text-sm text-rose-600 dark:text-rose-300">{error}</p>}
+            </form>
+          </>
+        ) : (
+          <section>
+            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
+              Already done orders (recent first)
+            </h2>
+            {checks.isLoading ? (
+              <div className="flex justify-center py-8 text-slate-400"><Spinner /></div>
+            ) : !doneOrders.length ? (
+              <p className="surface p-5 text-center text-sm text-slate-500 dark:text-neutral-400">
+                Completed checks and orders show up here.
+              </p>
+            ) : (
+              <ul className="surface divide-y divide-slate-100 overflow-hidden dark:divide-neutral-900">
+                {doneOrders.map((c) => (
+                  <li key={c._id}>
                     <button
                       type="button"
-                      onClick={() => navigate(checkPath(a.requestNumber))}
-                      className="surface flex w-full items-start justify-between gap-3 p-4 text-left transition hover:border-amber-400 active:scale-[0.99] dark:hover:border-amber-400/60"
+                      onClick={() => navigate(checkPath(c.requestNumber))}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-neutral-900"
                     >
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-amber-700 dark:text-amber-300">{a.requestNumber}</span>
-                          {a.doorstepCheck ? (
-                            <OutcomeBadge outcome={a.doorstepCheck.outcome} />
-                          ) : (
-                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300">
-                              Pending check
-                            </span>
-                          )}
-                        </div>
-                        <p className="truncate text-sm font-bold text-ink dark:text-white">
-                          {[a.device.brandName, a.device.modelName].filter(Boolean).join(' ')}
-                          {a.device.storage ? ` · ${a.device.storage}` : ''}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-ink dark:text-white">{c.device?.modelName}</p>
+                        <p className="mt-0.5 font-mono text-xs text-slate-500 dark:text-neutral-400">
+                          {c.requestNumber} · {new Date(c.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                         </p>
-                        {a.customer.fullName && (
-                          <p className="truncate text-xs font-medium text-slate-600 dark:text-neutral-300">
-                            {a.customer.fullName}
-                            {a.customer.phone ? ` · ${a.customer.phone}` : ''}
-                          </p>
-                        )}
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-neutral-400">
-                          {place && (
-                            <span className="inline-flex items-center gap-1">
-                              <MapPin className="h-3 w-3 text-slate-400" />
-                              {place}{a.pickupAddress.pincode ? ` - ${a.pickupAddress.pincode}` : ''}
-                            </span>
-                          )}
-                          {(a.scheduledDate || a.timeSlot) && (
-                            <span className="inline-flex items-center gap-1">
-                              <Calendar className="h-3 w-3 text-slate-400" />
-                              {a.scheduledDate ? new Date(a.scheduledDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}
-                              {a.timeSlot ? ` · ${a.timeSlot.split('(')[0].trim()}` : ''}
-                            </span>
-                          )}
-                        </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="text-sm font-bold text-ink dark:text-white">{formatINR(a.doorstepCheck?.finalAmount ?? a.quotedAmount)}</p>
-                        <span className="mt-1 inline-flex items-center gap-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                          Open <ChevronRight className="h-3.5 w-3.5" />
-                        </span>
+                        <p className="text-sm font-bold text-ink dark:text-white">{formatINR(c.finalAmount)}</p>
+                        <div className="mt-0.5 flex items-center justify-end gap-1.5">
+                          {c.difference !== 0 && (
+                            <span className={`text-[11px] font-semibold ${c.difference < 0 ? 'text-rose-600 dark:text-rose-300' : 'text-emerald-600 dark:text-emerald-300'}`}>
+                              {signedINR(c.difference)}
+                            </span>
+                          )}
+                          <OutcomeBadge outcome={c.outcome} />
+                        </div>
                       </div>
                     </button>
                   </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        <button
-          type="button"
-          onClick={() => setScanning(true)}
-          className="flex w-full items-center gap-4 rounded-3xl bg-ink p-5 text-left text-white shadow-soft transition active:scale-[0.99] dark:bg-amber-400 dark:text-black"
-        >
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 dark:bg-black/10">
-            <QrCode className="h-7 w-7" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-lg font-bold">Scan the booking QR</span>
-            <span className="block text-sm opacity-75">The customer shows it from their Genie booking</span>
-          </span>
-          <ChevronRight className="h-5 w-5 opacity-60" />
-        </button>
-
-        <form
-          className="surface p-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            open(typed);
-          }}
-        >
-          <label htmlFor="booking-number" className="text-sm font-semibold text-ink dark:text-white">
-            Or type the booking number
-          </label>
-          <div className="mt-2 flex gap-2">
-            <input
-              id="booking-number"
-              value={typed}
-              onChange={(e) => setTyped(e.target.value.toUpperCase())}
-              autoCapitalize="characters"
-              autoComplete="off"
-              spellCheck={false}
-              className="h-12 min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 font-mono text-base tracking-wide outline-none focus:border-ink focus:ring-4 focus:ring-slate-200/60 dark:border-neutral-800 dark:bg-neutral-950 dark:focus:border-amber-400 dark:focus:ring-amber-400/20"
-            />
-            <button type="submit" className="btn-genie shrink-0 !px-4" aria-label="Open booking">
-              <Search className="h-5 w-5" />
-            </button>
-          </div>
-          {error && <p className="mt-2 text-sm text-rose-600 dark:text-rose-300">{error}</p>}
-        </form>
-
-        <section>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-neutral-400">Your recent checks</h2>
-          {checks.isLoading ? (
-            <div className="flex justify-center py-8 text-slate-400"><Spinner /></div>
-          ) : !checks.data?.length ? (
-            <p className="surface p-5 text-center text-sm text-slate-500 dark:text-neutral-400">Checks you finish show up here.</p>
-          ) : (
-            <ul className="surface divide-y divide-slate-100 overflow-hidden dark:divide-neutral-900">
-              {checks.data.map((c) => (
-                <li key={c._id}>
-                  <button
-                    type="button"
-                    onClick={() => navigate(checkPath(c.requestNumber))}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-neutral-900"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-ink dark:text-white">{c.device?.modelName}</p>
-                      <p className="mt-0.5 font-mono text-xs text-slate-500 dark:text-neutral-400">
-                        {c.requestNumber} · {new Date(c.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-sm font-bold text-ink dark:text-white">{formatINR(c.finalAmount)}</p>
-                      <div className="mt-0.5 flex items-center justify-end gap-1.5">
-                        {c.difference !== 0 && (
-                          <span className={`text-[11px] font-semibold ${c.difference < 0 ? 'text-rose-600 dark:text-rose-300' : 'text-emerald-600 dark:text-emerald-300'}`}>
-                            {signedINR(c.difference)}
-                          </span>
-                        )}
-                        <OutcomeBadge outcome={c.outcome} />
-                      </div>
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
       </main>
       {scanning && <QrScanner onResult={open} onClose={() => setScanning(false)} />}
     </div>
