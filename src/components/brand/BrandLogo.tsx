@@ -12,6 +12,24 @@ interface BrandLogoProps {
  * Brand logo that never renders as an empty box: tries the configured logo, then the bundled
  * copy by slug (e.g. "google-pixel" → google.png), and finally a clean typographic wordmark.
  */
+const MONOCHROME_DARK_LOGOS = new Set([
+  'apple',
+  'poco',
+  'realme',
+  'iqoo',
+  'nothing',
+  'infinix',
+  'sony',
+  'cmf',
+  'honor',
+  'tcl',
+  'nubia',
+  'asus',
+  'dell',
+  'hp',
+  'acer',
+]);
+
 export const BrandLogo: React.FC<BrandLogoProps> = ({ name, slug = '', logoUrl, className = '' }) => {
   const candidates = useMemo(() => {
     const list: string[] = [];
@@ -37,10 +55,12 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ name, slug = '', logoUrl, 
   const [index, setIndex] = useState(0);
   useEffect(() => setIndex(0), [candidates]);
 
+  const invertInDark = MONOCHROME_DARK_LOGOS.has(slug.toLowerCase()) || MONOCHROME_DARK_LOGOS.has(name.toLowerCase());
+
   if (index >= candidates.length) {
     return (
       <span
-        className={`flex items-center justify-center text-center font-extrabold leading-none tracking-tight text-[#1f1147] ${className}`}
+        className={`flex items-center justify-center text-center font-extrabold leading-none tracking-tight text-[#1f1147] dark:text-white ${className}`}
         style={{ fontSize: name.length > 8 ? '0.8rem' : '0.95rem' }}
         aria-label={name}
       >
@@ -56,7 +76,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ name, slug = '', logoUrl, 
       loading="lazy"
       draggable={false}
       onError={() => setIndex((i) => i + 1)}
-      className={`object-contain ${className}`}
+      className={`object-contain ${invertInDark ? 'dark:brightness-0 dark:invert' : ''} ${className}`}
     />
   );
 };

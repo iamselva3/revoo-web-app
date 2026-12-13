@@ -19,6 +19,7 @@ import { TrackOrderPage } from './pages/tracking/TrackOrderPage';
 import { ProfilePage } from './pages/profile/ProfilePage';
 import { TermsPage } from './pages/legal/TermsPage';
 import { PrivacyPolicyPage } from './pages/legal/PrivacyPolicyPage';
+import { VendorRegistrationPage } from './pages/vendor/VendorRegistrationPage';
 
 // Pickup partner app (genietn.in/partner): its own pages and sign-in, loaded only when opened
 const PartnerApp = lazy(() => import('./partner/PartnerApp'));
@@ -58,6 +59,7 @@ export const App: React.FC = () => {
                     <Route path="buy" element={<BuyStorePage />} />
                     <Route path="buy/:id" element={<ProductDetailPage />} />
                     <Route path="track" element={<TrackOrderPage />} />
+                    <Route path="vendor-registration" element={<VendorRegistrationPage />} />
                     <Route path="profile" element={<ProfilePage />} />
                     <Route path="terms" element={<TermsPage />} />
                     <Route path="privacy" element={<PrivacyPolicyPage />} />

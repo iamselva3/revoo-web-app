@@ -162,12 +162,17 @@
       dark:border-neutral-800 dark:bg-neutral-950;
   }
 
-  /* Brand logo tile: always light so dark logos (Apple, Sony…) stay visible in dark mode */
+  /* Brand logo tile: light card in light mode, sleek dark card in dark mode */
   .logo-tile {
     background-color: #ffffff;
   }
   html.dark .logo-tile {
-    background-color: #f4f4f5;
+    background-color: #141417;
+    border-color: #26262b;
+  }
+  html.dark .logo-tile:hover {
+    background-color: #1c1c21;
+    border-color: #3f3f46;
   }
 }
 

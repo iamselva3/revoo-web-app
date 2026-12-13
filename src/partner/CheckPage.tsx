@@ -205,7 +205,7 @@ export const CheckPage: React.FC<{ partner: Partner }> = () => {
         <PartnerTopBar backTo="/partner" title={ref} />
         <main className="mx-auto max-w-xl space-y-4 px-4 py-8">
           <ErrorNote>{booking.isError ? errorMessage(booking.error) : 'Loading…'}</ErrorNote>
-          <Link to="/partner" className="btn-ghost w-full">Scan or type another number</Link>
+          <Link to="/partner" className="btn-ghost w-full">Back to your assigned orders</Link>
         </main>
       </div>
     );

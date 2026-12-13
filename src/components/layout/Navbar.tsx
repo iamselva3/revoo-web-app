@@ -13,6 +13,7 @@ import {
   X,
   FileText,
   ShieldCheck,
+  Store,
 } from 'lucide-react';
 import { ThemeToggle } from '../common/ThemeToggle';
 import { GenieLogo } from '../brand/GenieLogo';
@@ -33,6 +34,7 @@ const PLAY_INTRO_ON_LOAD = (() => {
 const NAV_LINKS = [
   { to: '/sell', label: 'Sell Phone', icon: Smartphone },
   { to: '/track', label: 'Track Order', icon: Truck },
+  { to: '/vendor-registration', label: 'Vendor / Franchise', icon: Store },
 ];
 
 export const Navbar: React.FC<{ animateEntrance?: boolean }> = ({ animateEntrance = false }) => {
