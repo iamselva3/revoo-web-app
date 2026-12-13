@@ -55,8 +55,8 @@ export const VendorRegistrationPage: React.FC = () => {
     } catch (err: any) {
       setError(
         err?.response?.data?.message ||
-          err?.message ||
-          'Could not submit your registration. Please try again.'
+        err?.message ||
+        'Could not submit your registration. Please try again.'
       );
     } finally {
       setSubmitting(false);
@@ -159,7 +159,7 @@ export const VendorRegistrationPage: React.FC = () => {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. R. Gokulnath / Sri Murugan Mobiles"
+                placeholder="e.g. Your Name / Shop Name"
                 className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3.5 text-sm text-ink outline-none focus:border-amber-400 focus:ring-4 focus:ring-amber-300/25 dark:border-neutral-800 dark:bg-neutral-950 dark:text-white"
               />
             </div>
