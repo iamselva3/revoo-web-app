@@ -19,6 +19,7 @@ import { TrackOrderPage } from './pages/tracking/TrackOrderPage';
 import { ProfilePage } from './pages/profile/ProfilePage';
 import { TermsPage } from './pages/legal/TermsPage';
 import { PrivacyPolicyPage } from './pages/legal/PrivacyPolicyPage';
+import { DeleteAccountPage } from './pages/legal/DeleteAccountPage';
 import { VendorRegistrationPage } from './pages/vendor/VendorRegistrationPage';
 
 // Pickup partner app (genietn.in/partner): its own pages and sign-in, loaded only when opened
@@ -63,6 +64,7 @@ export const App: React.FC = () => {
                     <Route path="profile" element={<ProfilePage />} />
                     <Route path="terms" element={<TermsPage />} />
                     <Route path="privacy" element={<PrivacyPolicyPage />} />
+                    <Route path="delete-account" element={<DeleteAccountPage />} />
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Route>
                 </Routes>

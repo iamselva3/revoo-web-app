@@ -63,4 +63,9 @@ export const authApi = {
     const res = await apiClient.get('/auth/customer/profile');
     return res.data?.data?.user || res.data?.data;
   },
+
+  /** Permanently deletes the customer's account, scrubs PII, and cancels pending pickups. */
+  deleteAccount: async (): Promise<void> => {
+    await apiClient.delete('/auth/customer/account');
+  },
 };
