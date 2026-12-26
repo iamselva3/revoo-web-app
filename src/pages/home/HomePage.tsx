@@ -17,16 +17,18 @@ const CATEGORIES: Array<{
   title: string;
   sub: string;
   tint: string;
+  to?: string;
 }> = [
   { id: 'phone', tagline: 'Cash calling', title: 'Sell Mobile', sub: 'Free doorstep pickup', tint: 'from-amber-100 via-orange-50 to-rose-100 dark:from-amber-500/15 dark:via-neutral-900 dark:to-rose-500/10' },
   { id: 'laptop', tagline: 'Upgrade ready', title: 'Sell Laptop', sub: 'The quote is the price', tint: 'from-violet-100 via-indigo-50 to-sky-100 dark:from-violet-500/15 dark:via-neutral-900 dark:to-sky-500/10' },
   { id: 'tablet', tagline: 'Hidden worth', title: 'Sell Tablet', sub: 'Paid by UPI at your door', tint: 'from-sky-100 via-cyan-50 to-emerald-100 dark:from-sky-500/15 dark:via-neutral-900 dark:to-emerald-500/10' },
+  { id: 'bike', tagline: 'Two wheels, instant cash', title: 'Sell Bike', sub: 'Free doorstep inspection', tint: 'from-emerald-100 via-teal-50 to-cyan-100 dark:from-emerald-500/15 dark:via-neutral-900 dark:to-cyan-500/10', to: '/bikes' },
   { id: 'tv', tagline: 'Big screen, big cash', title: 'Sell Smart TV', sub: 'Paid before we leave', tint: 'from-rose-100 via-pink-50 to-fuchsia-100 dark:from-rose-500/15 dark:via-neutral-900 dark:to-fuchsia-500/10' },
 ];
 
 const HERO_WORDS = ['phone', 'laptop', 'tablet', 'smart TV'];
 // Device drawing shown with each headline word
-const HERO_ART: CategoryArtKind[] = ['phone', 'laptop', 'tablet', 'tv'];
+const HERO_ART: Array<'phone' | 'laptop' | 'tablet' | 'tv'> = ['phone', 'laptop', 'tablet', 'tv'];
 
 const HERO_POINTS = [
   { icon: BadgeIndianRupee, title: 'Instant price', sub: 'Your quote in 60 seconds', tone: 'from-amber-400 to-orange-500' },
@@ -273,7 +275,7 @@ export const HomePage: React.FC = () => {
             <button
               key={c.id}
               type="button"
-              onClick={() => navigate(`/sell?category=${c.id}`)}
+              onClick={() => navigate(c.to || `/sell?category=${c.id}`)}
               className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-left transition-all duration-200 hover:-translate-y-1 hover:shadow-card-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300/40 dark:border-neutral-800 dark:bg-neutral-950"
             >
               <span className={`relative flex aspect-[4/3] items-center justify-center bg-gradient-to-br ${c.tint} p-3 sm:p-5`}>

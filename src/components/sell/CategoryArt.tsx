@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 
-export type CategoryArtKind = 'phone' | 'laptop' | 'tablet' | 'tv';
+export type CategoryArtKind = 'phone' | 'laptop' | 'tablet' | 'bike' | 'tv';
 
 /** Product-shot style SVG illustrations for the "Sell your gadgets" category cards. */
 export const CategoryArt: React.FC<{ kind: CategoryArtKind; className?: string }> = ({ kind, className = '' }) => {
@@ -96,6 +96,35 @@ export const CategoryArt: React.FC<{ kind: CategoryArtKind; className?: string }
             <rect x="150" y="40" width="7" height="86" rx="3.5" fill="#f4f4f7" stroke="#d8d9e1" />
             <path d="M150 126 L153.5 136 L157 126 Z" fill="#d8d9e1" />
           </g>
+        </g>
+      )}
+
+      {kind === 'bike' && (
+        <g>
+          <ellipse cx="100" cy="136" rx="76" ry="6" fill={`url(#${g('shadow')})`} />
+          {/* Rear wheel */}
+          <circle cx="52" cy="108" r="24" fill="#18151f" />
+          <circle cx="52" cy="108" r="14" fill={`url(#${g('metal')})`} />
+          <circle cx="52" cy="108" r="6" fill="#2a2435" />
+          {/* Front wheel */}
+          <circle cx="150" cy="108" r="24" fill="#18151f" />
+          <circle cx="150" cy="108" r="14" fill={`url(#${g('metal')})`} />
+          <circle cx="150" cy="108" r="6" fill="#2a2435" />
+          {/* Swingarm & exhaust */}
+          <path d="M52 108 L92 104 L104 92" stroke="#9ea0ae" strokeWidth="6" strokeLinecap="round" fill="none" />
+          <path d="M40 112 L84 112 L94 102" stroke={`url(#${g('metal')})`} strokeWidth="5" strokeLinecap="round" fill="none" />
+          {/* Engine block */}
+          <rect x="82" y="84" width="28" height="24" rx="5" fill="#25202e" />
+          <rect x="87" y="89" width="18" height="14" rx="3" fill="#3b3447" />
+          {/* Frame, tank & seat */}
+          <path d="M56 76 Q74 78 88 74 L120 62 Q132 60 136 70 L114 88 L88 88 Z" fill={`url(#${g('screen')})`} />
+          <path d="M52 74 Q70 74 84 72 L78 82 L50 80 Z" fill="#1b1623" />
+          {/* Front fork & handlebar */}
+          <path d="M126 52 L150 108" stroke={`url(#${g('metal')})`} strokeWidth="6" strokeLinecap="round" />
+          <path d="M118 46 L132 52" stroke="#1b1623" strokeWidth="5" strokeLinecap="round" />
+          {/* Headlight */}
+          <circle cx="137" cy="64" r="7" fill="#1b1623" />
+          <circle cx="139" cy="64" r="4" fill="#fde68a" />
         </g>
       )}
 
