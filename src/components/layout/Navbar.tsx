@@ -14,6 +14,7 @@ import {
   FileText,
   ShieldCheck,
   Store,
+  Bike,
 } from 'lucide-react';
 import { ThemeToggle } from '../common/ThemeToggle';
 import { GenieLogo } from '../brand/GenieLogo';
@@ -33,6 +34,7 @@ const PLAY_INTRO_ON_LOAD = (() => {
 
 const NAV_LINKS = [
   { to: '/sell', label: 'Sell Phone', icon: Smartphone },
+  { to: '/bikes', label: 'Sell Bike', icon: Bike },
   { to: '/track', label: 'Track Order', icon: Truck },
   { to: '/vendor-registration', label: 'Vendor / Franchise', icon: Store },
 ];

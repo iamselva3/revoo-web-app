@@ -21,6 +21,7 @@ import { TermsPage } from './pages/legal/TermsPage';
 import { PrivacyPolicyPage } from './pages/legal/PrivacyPolicyPage';
 import { DeleteAccountPage } from './pages/legal/DeleteAccountPage';
 import { VendorRegistrationPage } from './pages/vendor/VendorRegistrationPage';
+import { SellBikePage } from './pages/bikes/SellBikePage';
 
 // Pickup partner app (genietn.in/partner): its own pages and sign-in, loaded only when opened
 const PartnerApp = lazy(() => import('./partner/PartnerApp'));
@@ -56,6 +57,7 @@ export const App: React.FC = () => {
                   <Route path="/" element={<Layout />}>
                     <Route index element={<HomePage />} />
                     <Route path="sell" element={<SellDevicePage />} />
+                    <Route path="bikes" element={<SellBikePage />} />
                     <Route path="pickup" element={<DoorstepPickupPage />} />
                     <Route path="buy" element={<BuyStorePage />} />
                     <Route path="buy/:id" element={<ProductDetailPage />} />
