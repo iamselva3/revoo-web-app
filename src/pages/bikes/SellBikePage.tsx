@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -25,7 +25,7 @@ interface BikeBrand {
 
 interface BikeModelItem {
   _id: string;
-  brandId: string;
+  brandId: string | BikeBrand;
   name: string;
   slug: string;
   imageUrl?: string;
@@ -35,9 +35,12 @@ interface BikeModelItem {
 const OWNER_OPTIONS = ['1st Owner', '2nd Owner', '3rd Owner', '4+ Owners'];
 
 export const SellBikePage: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [brands, setBrands] = useState<BikeBrand[]>([]);
   const [loadingBrands, setLoadingBrands] = useState(true);
   const [brandQuery, setBrandQuery] = useState('');
+  const [globalModels, setGlobalModels] = useState<BikeModelItem[]>([]);
+  const [searchingGlobalModels, setSearchingGlobalModels] = useState(false);
 
   const [selectedBrand, setSelectedBrand] = useState<BikeBrand | null>(null);
   const [models, setModels] = useState<BikeModelItem[]>([]);
@@ -70,7 +73,14 @@ export const SellBikePage: React.FC = () => {
     apiClient
       .get('/bikes/brands')
       .then((res) => {
-        if (active) setBrands(res.data?.data || []);
+        if (!active) return;
+        const list: BikeBrand[] = res.data?.data || [];
+        setBrands(list);
+        const paramBrand = searchParams.get('brand')?.trim().toLowerCase();
+        if (paramBrand) {
+          const found = list.find((b) => b.slug.toLowerCase() === paramBrand || b._id === paramBrand);
+          if (found) openBrand(found);
+        }
       })
       .catch(() => {
         if (active) setBrands([]);
@@ -83,10 +93,39 @@ export const SellBikePage: React.FC = () => {
     };
   }, []);
 
+  useEffect(() => {
+    const q = brandQuery.trim();
+    if (selectedBrand || q.length < 2) {
+      setGlobalModels([]);
+      setSearchingGlobalModels(false);
+      return;
+    }
+    let active = true;
+    setSearchingGlobalModels(true);
+    const timer = setTimeout(() => {
+      apiClient
+        .get(`/bikes/models/search?q=${encodeURIComponent(q)}`)
+        .then((res) => {
+          if (active) setGlobalModels(res.data?.data || []);
+        })
+        .catch(() => {
+          if (active) setGlobalModels([]);
+        })
+        .finally(() => {
+          if (active) setSearchingGlobalModels(false);
+        });
+    }, 220);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [brandQuery, selectedBrand]);
+
   const openBrand = async (b: BikeBrand) => {
     setSelectedBrand(b);
     setSelectedModel(null);
     setModelQuery('');
+    setSearchParams({ brand: b.slug }, { replace: true });
     setLoadingModels(true);
     try {
       const res = await apiClient.get(`/bikes/brands/${b._id}/models`);
@@ -210,26 +249,75 @@ export const SellBikePage: React.FC = () => {
         </p>
       </div>
 
-      {/* Step 1: Brand Grid */}
+      {/* Step 1: Brand Grid & Deep Model Search */}
       {!selectedBrand && (
-        <div className="space-y-5">
-          <div className="relative max-w-sm">
+        <div className="space-y-6">
+          <div className="relative max-w-md">
             <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <input
               type="text"
               value={brandQuery}
               onChange={(e) => setBrandQuery(e.target.value)}
-              placeholder="Search bike brand (e.g. Royal Enfield, Honda)"
+              placeholder="Search brand or model (e.g. Splendor, Activa, R15, Classic 350)"
               className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-amber-400 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white"
             />
           </div>
+
+          {brandQuery.trim().length >= 2 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
+                <span>Matching Bike &amp; Scooter Models</span>
+                {searchingGlobalModels && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              </div>
+              {globalModels.length > 0 ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                  {globalModels.map((m) => {
+                    const bObj = typeof m.brandId === 'object' ? m.brandId : brands.find((x) => x._id === m.brandId);
+                    return (
+                      <button
+                        key={m._id}
+                        type="button"
+                        onClick={() => {
+                          if (bObj) {
+                            setSelectedBrand(bObj);
+                            setSelectedModel(m);
+                          }
+                        }}
+                        className="surface flex flex-col items-start justify-between gap-2 p-4 text-left transition hover:-translate-y-0.5 hover:border-amber-400/70"
+                      >
+                        <div className="flex items-center gap-2">
+                          {bObj?.logoUrl ? (
+                            <img
+                              src={bObj.logoUrl}
+                              alt={bObj.name}
+                              className="h-7 w-10 rounded bg-white/95 object-contain p-0.5"
+                            />
+                          ) : (
+                            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
+                              <Bike className="h-4 w-4" />
+                            </div>
+                          )}
+                        </div>
+                        <div>
+                          <div className="text-sm font-bold text-ink dark:text-white">{m.name}</div>
+                          <div className="text-[11px] text-slate-500 dark:text-neutral-400">{bObj?.name || 'Bike'}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : !searchingGlobalModels ? (
+                <p className="text-xs text-slate-500 dark:text-neutral-400">No models matched "{brandQuery.trim()}".</p>
+              ) : null}
+            </div>
+          )}
 
           {loadingBrands ? (
             <div className="flex items-center justify-center py-16 text-sm text-slate-400">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading bike brands…
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
               {filteredBrands.map((b) => (
                 <button
                   key={b._id}
@@ -240,7 +328,7 @@ export const SellBikePage: React.FC = () => {
                   <img
                     src={b.logoUrl || `/brands/bikes/${b.slug}.svg`}
                     alt={`${b.name} logo`}
-                    className="h-14 w-full object-contain rounded-lg"
+                    className="h-14 w-full rounded-xl bg-white/95 object-contain p-1.5"
                   />
                   <span className="text-xs font-bold text-ink dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-300">
                     {b.name}
@@ -258,7 +346,10 @@ export const SellBikePage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
-              onClick={() => setSelectedBrand(null)}
+              onClick={() => {
+                setSelectedBrand(null);
+                setSearchParams({}, { replace: true });
+              }}
               className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-ink dark:text-neutral-300 dark:hover:text-white"
             >
               <ArrowLeft className="h-4 w-4" /> All Bike Brands

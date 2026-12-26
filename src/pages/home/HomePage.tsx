@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, BadgeIndianRupee, ChevronRight, ShieldCheck, Star, Truck, MapPin } from 'lucide-react';
 import { catalogueApi } from '../../api/catalogue';
+import { apiClient } from '../../api/client';
 import { Banner, Brand, CustomerReview } from '../../types';
 import { usePageLoading } from '../../context/PageLoadingContext';
 import { PageLoadingSkeleton } from '../../components/common/PageLoadingSkeleton';
@@ -137,6 +138,7 @@ export const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const { setIsPageLoading } = usePageLoading();
   const [brands, setBrands] = useState<Brand[]>([]);
+  const [bikeBrands, setBikeBrands] = useState<Array<{ _id: string; name: string; slug: string; logoUrl?: string }>>([]);
   const [reviews, setReviews] = useState<CustomerReview[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [bannerSwipeSeconds, setBannerSwipeSeconds] = useState<number>(5);
@@ -147,9 +149,15 @@ export const HomePage: React.FC = () => {
     setIsPageLoading(true);
     // Top brands open the phone flow: phone brands only
     // Banners load with the rest, so the hero never jumps down when they arrive
-    Promise.all([catalogueApi.getBrands('phone').catch(() => []), catalogueApi.getReviews('sell'), catalogueApi.getBannersConfig()])
-      .then(([brandData, reviewData, bannerConfig]) => {
+    Promise.all([
+      catalogueApi.getBrands('phone').catch(() => []),
+      apiClient.get('/bikes/brands').then((r) => r.data?.data || []).catch(() => []),
+      catalogueApi.getReviews('sell'),
+      catalogueApi.getBannersConfig(),
+    ])
+      .then(([brandData, bikeBrandData, reviewData, bannerConfig]) => {
         setBrands(brandData);
+        setBikeBrands(Array.isArray(bikeBrandData) ? bikeBrandData : []);
         setReviews(reviewData);
         setBanners(showableBanners(bannerConfig.banners));
         setBannerSwipeSeconds(bannerConfig.autoSwipeSeconds);
@@ -306,6 +314,40 @@ export const HomePage: React.FC = () => {
                 className="logo-tile group flex h-16 items-center justify-center rounded-2xl border border-slate-200 px-3 transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-soft focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300/40 dark:border-neutral-800 sm:h-20 sm:px-4"
               >
                 <BrandLogo name={b.name} slug={b.slug} logoUrl={b.logoUrl} className="h-7 w-full max-w-[90px] sm:h-8" />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 3B. Bike brands to discover */}
+      {bikeBrands.length > 0 && (
+        <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <SectionHeader
+            title="Bike brands to discover"
+            subtitle="All popular two-wheelers across India — pick your brand for a doorstep quote."
+            action={
+              <Link to="/bikes" className="flex shrink-0 items-center gap-0.5 text-sm font-semibold text-ink hover:text-amber-600 dark:text-white dark:hover:text-amber-300">
+                All bike brands <ChevronRight className="h-4 w-4" />
+              </Link>
+            }
+          />
+          <div className="grid grid-cols-4 gap-2.5 sm:gap-3 lg:grid-cols-8">
+            {bikeBrands.slice(0, 16).map((b) => (
+              <button
+                key={b._id}
+                type="button"
+                onClick={() => navigate(`/bikes?brand=${b.slug}`)}
+                title={`Sell old ${b.name} bike`}
+                className="logo-tile group flex h-16 items-center justify-center rounded-2xl border border-slate-200 px-2.5 transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-soft focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300/40 dark:border-neutral-800 sm:h-20 sm:px-3"
+              >
+                <img
+                  src={b.logoUrl || `/brands/bikes/${b.slug}.svg`}
+                  alt={`${b.name} logo`}
+                  loading="lazy"
+                  draggable={false}
+                  className="h-9 w-full max-w-[92px] rounded-lg bg-white/95 object-contain p-1 sm:h-10"
+                />
               </button>
             ))}
           </div>
