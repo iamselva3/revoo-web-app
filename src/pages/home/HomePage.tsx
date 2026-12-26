@@ -342,7 +342,7 @@ export const HomePage: React.FC = () => {
                 className="logo-tile group flex h-16 items-center justify-center rounded-2xl border border-slate-200 px-2.5 transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-soft focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300/40 dark:border-neutral-800 sm:h-20 sm:px-3"
               >
                 <img
-                  src={b.logoUrl || `/brands/bikes/${b.slug}.svg`}
+                  src={`${b.logoUrl || `/brands/bikes/${b.slug}.svg`}?v=3`}
                   alt={`${b.name} logo`}
                   loading="lazy"
                   draggable={false}

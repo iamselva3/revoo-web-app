@@ -34,6 +34,49 @@ interface BikeModelItem {
 
 const OWNER_OPTIONS = ['1st Owner', '2nd Owner', '3rd Owner', '4+ Owners'];
 
+const withLogoCacheBust = (url?: string, slug?: string) => {
+  const base = url || `/brands/bikes/${slug}.svg`;
+  return base.includes('?') ? base : `${base}?v=3`;
+};
+
+const BikeModelThumb: React.FC<{ model: BikeModelItem; brand?: BikeBrand | null }> = ({ model, brand }) => {
+  const [src, setSrc] = useState<string>(model.imageUrl || `/bikes/models/${model.slug}.jpg`);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setSrc(model.imageUrl || `/bikes/models/${model.slug}.jpg`);
+    setFailed(false);
+  }, [model._id, model.imageUrl, model.slug]);
+
+  if (failed) {
+    if (brand) {
+      return (
+        <img
+          src={withLogoCacheBust(brand.logoUrl, brand.slug)}
+          alt={brand.name}
+          className="h-16 w-full rounded-xl bg-white/95 object-contain p-2"
+        />
+      );
+    }
+    return (
+      <div className="flex h-16 w-full items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
+        <Bike className="h-7 w-7" />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={model.name}
+      loading="lazy"
+      draggable={false}
+      onError={() => setFailed(true)}
+      className="h-24 w-full rounded-xl bg-white object-contain p-1"
+    />
+  );
+};
+
 export const SellBikePage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [brands, setBrands] = useState<BikeBrand[]>([]);
@@ -227,7 +270,7 @@ export const SellBikePage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       {/* Header */}
       <div className="mb-8">
         <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/60 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
@@ -283,21 +326,9 @@ export const SellBikePage: React.FC = () => {
                             setSelectedModel(m);
                           }
                         }}
-                        className="surface flex flex-col items-start justify-between gap-2 p-4 text-left transition hover:-translate-y-0.5 hover:border-amber-400/70"
+                        className="surface flex flex-col items-start justify-between gap-2.5 p-3.5 text-left transition hover:-translate-y-0.5 hover:border-amber-400/70"
                       >
-                        <div className="flex items-center gap-2">
-                          {bObj?.logoUrl ? (
-                            <img
-                              src={bObj.logoUrl}
-                              alt={bObj.name}
-                              className="h-7 w-10 rounded bg-white/95 object-contain p-0.5"
-                            />
-                          ) : (
-                            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
-                              <Bike className="h-4 w-4" />
-                            </div>
-                          )}
-                        </div>
+                        <BikeModelThumb model={m} brand={bObj} />
                         <div>
                           <div className="text-sm font-bold text-ink dark:text-white">{m.name}</div>
                           <div className="text-[11px] text-slate-500 dark:text-neutral-400">{bObj?.name || 'Bike'}</div>
@@ -326,7 +357,7 @@ export const SellBikePage: React.FC = () => {
                   className="surface group flex flex-col items-center justify-center gap-3 p-4 text-center transition hover:-translate-y-0.5 hover:border-amber-400/70"
                 >
                   <img
-                    src={b.logoUrl || `/brands/bikes/${b.slug}.svg`}
+                    src={withLogoCacheBust(b.logoUrl, b.slug)}
                     alt={`${b.name} logo`}
                     className="h-14 w-full rounded-xl bg-white/95 object-contain p-1.5"
                   />
@@ -381,11 +412,9 @@ export const SellBikePage: React.FC = () => {
                   key={m._id}
                   type="button"
                   onClick={() => setSelectedModel(m)}
-                  className="surface flex flex-col items-start justify-between gap-2 p-4 text-left transition hover:-translate-y-0.5 hover:border-amber-400/70"
+                  className="surface flex flex-col items-start justify-between gap-2.5 p-3.5 text-left transition hover:-translate-y-0.5 hover:border-amber-400/70"
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
-                    <Bike className="h-5 w-5" />
-                  </div>
+                  <BikeModelThumb model={m} brand={selectedBrand} />
                   <div>
                     <div className="text-sm font-bold text-ink dark:text-white">{m.name}</div>
                     <div className="text-[11px] text-slate-500 dark:text-neutral-400">{selectedBrand.name}</div>
