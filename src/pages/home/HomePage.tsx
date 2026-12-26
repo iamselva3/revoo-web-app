@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, BadgeIndianRupee, ChevronRight, ShieldCheck, Star, Truck, MapPin } from 'lucide-react';
+import { ArrowRight, BadgeIndianRupee, Bike, ChevronRight, ShieldCheck, Star, Truck, MapPin } from 'lucide-react';
 import { catalogueApi } from '../../api/catalogue';
 import { apiClient } from '../../api/client';
 import { Banner, Brand, CustomerReview } from '../../types';
@@ -323,9 +323,13 @@ export const HomePage: React.FC = () => {
       {/* 3B. Bike brands to discover */}
       {bikeBrands.length > 0 && (
         <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-300/70 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
+            <Bike className="h-3.5 w-3.5" />
+            <span>Here we go — We’re accepting Bikes &amp; Scooters too!</span>
+          </div>
           <SectionHeader
             title="Bike brands to discover"
-            subtitle="All popular two-wheelers across India — pick your brand for a doorstep quote."
+            subtitle="Now accepting two-wheelers across India — pick your brand for a doorstep quote."
             action={
               <Link to="/bikes" className="flex shrink-0 items-center gap-0.5 text-sm font-semibold text-ink hover:text-amber-600 dark:text-white dark:hover:text-amber-300">
                 All bike brands <ChevronRight className="h-4 w-4" />
