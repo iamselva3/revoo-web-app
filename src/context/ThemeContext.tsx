@@ -46,8 +46,15 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [theme]);
 
   const setTheme = (t: Theme) => {
+    const root = document.documentElement;
+    root.classList.add('theme-switching');
     saveChoice(t);
     setThemeState(t);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        root.classList.remove('theme-switching');
+      });
+    });
   };
 
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');

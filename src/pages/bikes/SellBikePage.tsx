@@ -54,12 +54,12 @@ const BikeModelThumb: React.FC<{ model: BikeModelItem; brand?: BikeBrand | null 
         <img
           src={withLogoCacheBust(brand.logoUrl, brand.slug)}
           alt={brand.name}
-          className="h-16 w-full rounded-xl bg-white/95 object-contain p-2"
+          className="h-24 w-full rounded-xl bg-[#ffffff] object-contain p-2.5"
         />
       );
     }
     return (
-      <div className="flex h-16 w-full items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
+      <div className="flex h-24 w-full items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
         <Bike className="h-7 w-7" />
       </div>
     );
@@ -72,7 +72,7 @@ const BikeModelThumb: React.FC<{ model: BikeModelItem; brand?: BikeBrand | null 
       loading="lazy"
       draggable={false}
       onError={() => setFailed(true)}
-      className="h-24 w-full rounded-xl bg-white object-contain p-1"
+      className="h-24 w-full rounded-xl bg-[#ffffff] object-contain p-1"
     />
   );
 };
@@ -326,7 +326,7 @@ export const SellBikePage: React.FC = () => {
                             setSelectedModel(m);
                           }
                         }}
-                        className="surface flex flex-col items-start justify-between gap-2.5 p-3.5 text-left transition hover:-translate-y-0.5 hover:border-amber-400/70"
+                        className="surface flex flex-col items-start justify-between gap-2.5 p-3.5 text-left transition-transform duration-150 hover:-translate-y-0.5 hover:border-amber-400/70"
                       >
                         <BikeModelThumb model={m} brand={bObj} />
                         <div>
@@ -354,12 +354,12 @@ export const SellBikePage: React.FC = () => {
                   key={b._id}
                   type="button"
                   onClick={() => openBrand(b)}
-                  className="surface group flex flex-col items-center justify-center gap-3 p-4 text-center transition hover:-translate-y-0.5 hover:border-amber-400/70"
+                  className="surface group flex flex-col items-center justify-center gap-3 p-4 text-center transition-transform duration-150 hover:-translate-y-0.5 hover:border-amber-400/70"
                 >
                   <img
                     src={withLogoCacheBust(b.logoUrl, b.slug)}
                     alt={`${b.name} logo`}
-                    className="h-14 w-full rounded-xl bg-white/95 object-contain p-1.5"
+                    className="h-14 w-full rounded-xl bg-[#ffffff] object-contain p-1.5"
                   />
                   <span className="text-xs font-bold text-ink dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-300">
                     {b.name}
@@ -412,7 +412,7 @@ export const SellBikePage: React.FC = () => {
                   key={m._id}
                   type="button"
                   onClick={() => setSelectedModel(m)}
-                  className="surface flex flex-col items-start justify-between gap-2.5 p-3.5 text-left transition hover:-translate-y-0.5 hover:border-amber-400/70"
+                  className="surface flex flex-col items-start justify-between gap-2.5 p-3.5 text-left transition-transform duration-150 hover:-translate-y-0.5 hover:border-amber-400/70"
                 >
                   <BikeModelThumb model={m} brand={selectedBrand} />
                   <div>

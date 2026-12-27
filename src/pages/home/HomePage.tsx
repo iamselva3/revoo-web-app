@@ -19,12 +19,12 @@ const CATEGORIES: Array<{
   tint: string;
   to?: string;
 }> = [
-  { id: 'phone', tagline: 'Cash calling', title: 'Sell Mobile', sub: 'Free doorstep pickup', tint: 'from-amber-100 via-orange-50 to-rose-100 dark:from-amber-500/15 dark:via-neutral-900 dark:to-rose-500/10' },
-  { id: 'laptop', tagline: 'Upgrade ready', title: 'Sell Laptop', sub: 'The quote is the price', tint: 'from-violet-100 via-indigo-50 to-sky-100 dark:from-violet-500/15 dark:via-neutral-900 dark:to-sky-500/10' },
-  { id: 'tablet', tagline: 'Hidden worth', title: 'Sell Tablet', sub: 'Paid by UPI at your door', tint: 'from-sky-100 via-cyan-50 to-emerald-100 dark:from-sky-500/15 dark:via-neutral-900 dark:to-emerald-500/10' },
-  { id: 'bike', tagline: 'Two wheels, instant cash', title: 'Sell Bike', sub: 'Free doorstep inspection', tint: 'from-emerald-100 via-teal-50 to-cyan-100 dark:from-emerald-500/15 dark:via-neutral-900 dark:to-cyan-500/10', to: '/bikes' },
-  { id: 'tv', tagline: 'Big screen, big cash', title: 'Sell Smart TV', sub: 'Paid before we leave', tint: 'from-rose-100 via-pink-50 to-fuchsia-100 dark:from-rose-500/15 dark:via-neutral-900 dark:to-fuchsia-500/10' },
-];
+    { id: 'phone', tagline: 'Cash calling', title: 'Sell Mobile', sub: 'Free doorstep pickup', tint: 'from-amber-100 via-orange-50 to-rose-100 dark:from-amber-500/15 dark:via-neutral-900 dark:to-rose-500/10' },
+    { id: 'laptop', tagline: 'Upgrade ready', title: 'Sell Laptop', sub: 'The quote is the price', tint: 'from-violet-100 via-indigo-50 to-sky-100 dark:from-violet-500/15 dark:via-neutral-900 dark:to-sky-500/10' },
+    { id: 'tablet', tagline: 'Hidden worth', title: 'Sell Tablet', sub: 'Paid by UPI at your door', tint: 'from-sky-100 via-cyan-50 to-emerald-100 dark:from-sky-500/15 dark:via-neutral-900 dark:to-emerald-500/10' },
+    { id: 'bike', tagline: 'Two wheels, instant cash', title: 'Sell Bike', sub: 'Free doorstep inspection', tint: 'from-emerald-100 via-teal-50 to-cyan-100 dark:from-emerald-500/15 dark:via-neutral-900 dark:to-cyan-500/10', to: '/bikes' },
+    { id: 'tv', tagline: 'Big screen, big cash', title: 'Sell Smart TV', sub: 'Paid before we leave', tint: 'from-rose-100 via-pink-50 to-fuchsia-100 dark:from-rose-500/15 dark:via-neutral-900 dark:to-fuchsia-500/10' },
+  ];
 
 const HERO_WORDS = ['phone', 'laptop', 'tablet', 'smart TV'];
 // Device drawing shown with each headline word
@@ -352,7 +352,7 @@ export const HomePage: React.FC = () => {
                   alt={`${b.name} logo`}
                   loading="lazy"
                   draggable={false}
-                  className="h-9 w-full max-w-[92px] rounded-lg bg-white/95 object-contain p-1 sm:h-10"
+                  className="h-9 w-full max-w-[92px] rounded-lg bg-[#ffffff] object-contain p-1 sm:h-10"
                 />
               </button>
             ))}
