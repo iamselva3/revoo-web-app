@@ -144,6 +144,7 @@ export const CheckPage: React.FC<{ partner: Partner }> = () => {
   const [imei, setImei] = useState('');
   const [notes, setNotes] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
+  const [previews, setPreviews] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState(0);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Outcome | null>(null);
@@ -286,7 +287,11 @@ export const CheckPage: React.FC<{ partner: Partner }> = () => {
     setUploading((n) => n + list.length);
     for (const file of list) {
       try {
-        const url = await partnerApi.uploadPhoto(await shrinkPhoto(file));
+        const image = await shrinkPhoto(file);
+        const url = await partnerApi.uploadPhoto(image);
+        const reader = new FileReader();
+        reader.onload = () => setPreviews(prev => ({ ...prev, [url]: String(reader.result) }));
+        reader.readAsDataURL(image);
         setPhotos((p) => [...p, url]);
       } catch (err) {
         setPhotoError(errorMessage(err, 'A photo didn’t upload. Try again.'));
@@ -671,7 +676,7 @@ export const CheckPage: React.FC<{ partner: Partner }> = () => {
                 <div className="mt-2 grid grid-cols-4 gap-2">
                   {photos.map((url) => (
                     <div key={url} className="relative aspect-square overflow-hidden rounded-xl bg-slate-100 dark:bg-neutral-900">
-                      <img src={url} alt="Device photo" className="h-full w-full object-cover" />
+                      <img src={previews[url]} alt="Device photo" className="h-full w-full object-cover" />
                       <button
                         type="button"
                         onClick={() => setPhotos((p) => p.filter((u) => u !== url))}

@@ -310,7 +310,7 @@ export const TrackOrderPage: React.FC = () => {
                 <div>
                   <span className="text-slate-400 font-medium">Expected Payout</span>
                   <p className="font-black text-rose-600 text-sm mt-0.5">
-                    ₹{payoutAmount.toLocaleString('en-IN')}
+                    {(selectedRequest as any).publicTracking ? 'Sign in to view' : `₹${payoutAmount.toLocaleString('en-IN')}`}
                   </p>
                 </div>
               </div>

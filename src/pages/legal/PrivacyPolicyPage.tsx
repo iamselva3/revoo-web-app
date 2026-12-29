@@ -335,6 +335,17 @@ const sections: LegalSection[] = [
     ),
   },
   {
+    id: 'account-deletion',
+    title: 'Delete your Genie account',
+    content: (
+      <>
+        <p>Open Profile in the Genie Android app and choose Delete account, or use the <a href="/delete-account">account deletion page</a> to sign in or email support.</p>
+        <p>Deletion removes your account and sign-in sessions and cancels uncollected pickups. We minimize closed booking records and review remaining evidence for deletion. We retain limited records where needed to complete a payout, return or delivery, meet legal obligations, or handle a dispute. We may need to verify your identity for a support request.</p>
+        <p>If you use Genie AI Guide, we send your messages and app context, including the selected city, to our backend. When its AI provider is enabled, we send conversation content and relevant context to Groq to generate a reply. Please leave personal information out of the chat.</p>
+      </>
+    ),
+  },
+  {
     id: 'your-rights',
     title: 'Your rights',
     content: (

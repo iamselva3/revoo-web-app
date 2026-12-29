@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Loader2, Mail, ShieldAlert, Trash2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useUserLocation } from '../../context/LocationContext';
 import { authApi } from '../../api/auth';
 import { SUPPORT_EMAIL } from './LegalLayout';
 
 export const DeleteAccountPage: React.FC = () => {
   const { user, openAuthModal, logout } = useAuth();
+  const { clearLocation } = useUserLocation();
   const [confirmText, setConfirmText] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +20,8 @@ export const DeleteAccountPage: React.FC = () => {
     setError(null);
     try {
       await authApi.deleteAccount();
-      await logout();
+      clearLocation();
+      logout();
       setDeleted(true);
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Could not delete your account right now. Please try again or email support.');
@@ -43,9 +46,9 @@ export const DeleteAccountPage: React.FC = () => {
         <div className="mt-6 space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-600 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300">
           <p className="font-semibold text-ink dark:text-white">What happens when you delete your account:</p>
           <ul className="list-disc space-y-1.5 pl-4">
-            <li>Your name, email address, phone number, saved addresses, and active sessions are permanently removed.</li>
+            <li>Your account, sign-in sessions, and saved location on this browser are removed.</li>
             <li>Any pending, uncollected doorstep pickup requests are automatically cancelled.</li>
-            <li>Completed transaction invoices may be retained in anonymised/legal form solely where required by Indian tax and accounting laws.</li>
+            <li>We keep limited information to complete payouts, returns or deliveries, or where needed for accounting, legal obligations or disputes. Remaining evidence is reviewed for deletion.</li>
           </ul>
         </div>
 
@@ -55,7 +58,7 @@ export const DeleteAccountPage: React.FC = () => {
               <CheckCircle2 className="h-5 w-5 shrink-0" /> Your Genie account has been deleted.
             </div>
             <p className="mt-1 text-xs">
-              Your personal data has been scrubbed and you have been signed out.{' '}
+              You have been signed out. The retention exceptions described above may still apply.{' '}
               <Link to="/" className="font-semibold underline">
                 Return to Home
               </Link>
