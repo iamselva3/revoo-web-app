@@ -40,12 +40,12 @@ const withLogoCacheBust = (url?: string, slug?: string) => {
 };
 
 const BikeModelThumb: React.FC<{ model: BikeModelItem; brand?: BikeBrand | null }> = ({ model, brand }) => {
-  const [src, setSrc] = useState<string>(`${model.imageUrl || `/bikes/models/${model.slug}.jpg`}?v=5`);
+  const [src, setSrc] = useState<string>(`${model.imageUrl || `/bikes/models/${model.slug}.jpg`}?v=6`);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const base = model.imageUrl || `/bikes/models/${model.slug}.jpg`;
-    setSrc(base.includes('?') ? base : `${base}?v=5`);
+    setSrc(base.includes('?') ? base : `${base}?v=6`);
     setFailed(false);
   }, [model._id, model.imageUrl, model.slug]);
 
