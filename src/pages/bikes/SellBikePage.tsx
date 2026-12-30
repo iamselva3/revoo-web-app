@@ -39,13 +39,15 @@ const withLogoCacheBust = (url?: string, slug?: string) => {
   return base.includes('?') ? base : `${base}?v=3`;
 };
 
+const BIKE_MODEL_CDN_BASE = 'https://images.genietn.in/bikes/models';
+
 const BikeModelThumb: React.FC<{ model: BikeModelItem; brand?: BikeBrand | null }> = ({ model, brand }) => {
-  const [src, setSrc] = useState<string>(`${model.imageUrl || `/bikes/models/${model.slug}.jpg`}?v=9`);
+  const [src, setSrc] = useState<string>(`${model.imageUrl || `${BIKE_MODEL_CDN_BASE}/${model.slug}.jpg`}?v=10`);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const base = model.imageUrl || `/bikes/models/${model.slug}.jpg`;
-    setSrc(base.includes('?') ? base : `${base}?v=9`);
+    const base = model.imageUrl || `${BIKE_MODEL_CDN_BASE}/${model.slug}.jpg`;
+    setSrc(base.includes('?') ? base : `${base}?v=10`);
     setFailed(false);
   }, [model._id, model.imageUrl, model.slug]);
 
