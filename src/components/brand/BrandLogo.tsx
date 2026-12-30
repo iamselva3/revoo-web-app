@@ -39,15 +39,15 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ name, slug = '', logoUrl, 
 
     // Prefer fresh high-resolution bundled logos for default seeded brands (bypasses stale CDN caches)
     if (s && isDefaultSeedLogo) {
-      list.push(`/uploads/brands/${s}.png?v=2`);
+      list.push(`/uploads/brands/${s}.png?v=3`);
     }
     if (logoUrl) {
-      if (logoUrl.startsWith('/uploads/')) list.push(`${logoUrl}${logoUrl.includes('?') ? '' : '?v=2'}`);
+      if (logoUrl.startsWith('/uploads/')) list.push(`${logoUrl}${logoUrl.includes('?') ? '' : '?v=3'}`);
       list.push(resolveImageUrl(logoUrl));
     }
     if (s) {
-      list.push(`/uploads/brands/${s}.png?v=2`);
-      if (s.includes('-')) list.push(`/uploads/brands/${s.split('-')[0]}.png?v=2`);
+      list.push(`/uploads/brands/${s}.png?v=3`);
+      if (s.includes('-')) list.push(`/uploads/brands/${s.split('-')[0]}.png?v=3`);
     }
     return Array.from(new Set(list));
   }, [logoUrl, slug]);
