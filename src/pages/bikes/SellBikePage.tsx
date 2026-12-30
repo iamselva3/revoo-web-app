@@ -39,15 +39,27 @@ const withLogoCacheBust = (url?: string, slug?: string) => {
   return base.includes('?') ? base : `${base}?v=3`;
 };
 
-const BIKE_MODEL_CDN_BASE = 'https://images.genietn.in/bikes/models';
+const BIKE_MODEL_CDN_ORIGIN = 'https://images.genietn.in';
+const BIKE_MODEL_CDN_BASE = `${BIKE_MODEL_CDN_ORIGIN}/bikes/models`;
+
+function resolveBikeModelImageUrl(model: BikeModelItem): string {
+  const raw = (model.imageUrl || '').trim();
+  const base = !raw
+    ? `${BIKE_MODEL_CDN_BASE}/${model.slug}.jpg`
+    : raw.startsWith('http://') || raw.startsWith('https://')
+      ? raw
+      : raw.startsWith('/bikes/models/')
+        ? `${BIKE_MODEL_CDN_ORIGIN}${raw}`
+        : `${BIKE_MODEL_CDN_BASE}/${model.slug}.jpg`;
+  return base.includes('?') ? base : `${base}?v=11`;
+}
 
 const BikeModelThumb: React.FC<{ model: BikeModelItem; brand?: BikeBrand | null }> = ({ model, brand }) => {
-  const [src, setSrc] = useState<string>(`${model.imageUrl || `${BIKE_MODEL_CDN_BASE}/${model.slug}.jpg`}?v=10`);
+  const [src, setSrc] = useState<string>(() => resolveBikeModelImageUrl(model));
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const base = model.imageUrl || `${BIKE_MODEL_CDN_BASE}/${model.slug}.jpg`;
-    setSrc(base.includes('?') ? base : `${base}?v=10`);
+    setSrc(resolveBikeModelImageUrl(model));
     setFailed(false);
   }, [model._id, model.imageUrl, model.slug]);
 
