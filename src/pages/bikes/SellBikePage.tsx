@@ -15,6 +15,13 @@ import {
   User,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
+import {
+  BikeConditionAnswers,
+  BikeEvaluationFlow,
+  buildBikeConditionSummary,
+  emptyBikeAnswers,
+  formatBikeConditionText,
+} from './BikeEvaluationFlow';
 
 interface BikeBrand {
   _id: string;
@@ -106,6 +113,8 @@ export const SellBikePage: React.FC = () => {
   const [modelQuery, setModelQuery] = useState('');
 
   const [selectedModel, setSelectedModel] = useState<BikeModelItem | null>(null);
+  const [bikeStep, setBikeStep] = useState<'condition' | 'details'>('condition');
+  const [bikeAnswers, setBikeAnswers] = useState<BikeConditionAnswers>(() => emptyBikeAnswers());
 
   // Form fields
   const [purchasedDate, setPurchasedDate] = useState('');
@@ -182,6 +191,8 @@ export const SellBikePage: React.FC = () => {
   const openBrand = async (b: BikeBrand) => {
     setSelectedBrand(b);
     setSelectedModel(null);
+    setBikeStep('condition');
+    setBikeAnswers(emptyBikeAnswers());
     setModelQuery('');
     setSearchParams({ brand: b.slug }, { replace: true });
     setLoadingModels(true);
@@ -219,6 +230,10 @@ export const SellBikePage: React.FC = () => {
 
     setSubmitting(true);
     try {
+      const conditionText = formatBikeConditionText(bikeAnswers);
+      const combinedNotes = [conditionText, notes.trim() ? `[Customer Notes]\n${notes.trim()}` : '']
+        .filter(Boolean)
+        .join('\n\n');
       const res = await apiClient.post('/bikes/inquiries', {
         brandId: selectedBrand._id,
         modelId: selectedModel._id,
@@ -233,7 +248,7 @@ export const SellBikePage: React.FC = () => {
         email: email.trim() || undefined,
         city: city.trim(),
         pincode: pincode.trim() || undefined,
-        notes: notes.trim() || undefined,
+        notes: combinedNotes || undefined,
       });
       setSubmitted(res.data?.data);
     } catch (err: any) {
@@ -426,7 +441,11 @@ export const SellBikePage: React.FC = () => {
                 <button
                   key={m._id}
                   type="button"
-                  onClick={() => setSelectedModel(m)}
+                  onClick={() => {
+                    setSelectedModel(m);
+                    setBikeStep('condition');
+                    setBikeAnswers(emptyBikeAnswers());
+                  }}
                   className="surface flex flex-col items-start justify-between gap-2.5 p-3.5 text-left transition-transform duration-150 hover:-translate-y-0.5 hover:border-amber-400/70"
                 >
                   <BikeModelThumb model={m} brand={selectedBrand} />
@@ -441,9 +460,9 @@ export const SellBikePage: React.FC = () => {
         </div>
       )}
 
-      {/* Step 3: Bike Details & Contact Form */}
-      {selectedBrand && selectedModel && (
-        <div className="space-y-5">
+      {/* Step 3: Bike Condition Evaluation */}
+      {selectedBrand && selectedModel && bikeStep === 'condition' && (
+        <div className="space-y-4">
           <button
             type="button"
             onClick={() => setSelectedModel(null)}
@@ -451,6 +470,54 @@ export const SellBikePage: React.FC = () => {
           >
             <ArrowLeft className="h-4 w-4" /> Change Model ({selectedBrand.name})
           </button>
+          <BikeEvaluationFlow
+            brandName={selectedBrand.name}
+            modelName={selectedModel.name}
+            answers={bikeAnswers}
+            onChange={setBikeAnswers}
+            onBack={() => setSelectedModel(null)}
+            onContinue={() => setBikeStep('details')}
+          />
+        </div>
+      )}
+
+      {/* Step 4: Bike Details & Contact Form */}
+      {selectedBrand && selectedModel && bikeStep === 'details' && (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setBikeStep('condition')}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-ink dark:text-neutral-300 dark:hover:text-white"
+            >
+              <ArrowLeft className="h-4 w-4" /> Edit Condition ({selectedBrand.name} {selectedModel.name})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedModel(null)}
+              className="text-xs font-semibold text-amber-600 hover:underline dark:text-amber-400"
+            >
+              Change Model
+            </button>
+          </div>
+
+          {buildBikeConditionSummary(bikeAnswers).length > 0 && (
+            <div className="surface p-4 text-xs text-slate-600 dark:text-neutral-300">
+              <p className="mb-1.5 font-bold text-ink dark:text-white">Condition Check Summary</p>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {buildBikeConditionSummary(bikeAnswers).map((g) => (
+                  <div key={g.title}>
+                    <span className="font-semibold text-amber-700 dark:text-amber-300">{g.title}:</span>
+                    <ul className="mt-0.5 list-disc pl-4 space-y-0.5">
+                      {g.items.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="surface p-6 sm:p-8 space-y-6">
             <div className="grid gap-4 sm:grid-cols-2">

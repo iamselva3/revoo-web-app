@@ -295,7 +295,7 @@ export const SellDevicePage: React.FC = () => {
         imageUrl: model.imageUrl,
         slug: model.slug,
       },
-      conditions: { ...quote.conditions, summary: buildSummary(answers, model.name) },
+      conditions: { ...quote.conditions, summary: buildSummary(answers, model.name, category) },
       indicativeValuation: quote.amount,
       maxPrice: quote.maxPrice,
     };
@@ -399,6 +399,7 @@ export const SellDevicePage: React.FC = () => {
 
       {screen === 'evaluate' && model && selectedVariant && (
         <EvaluationFlow
+          category={category}
           brandName={brandName}
           model={model}
           variant={selectedVariant}

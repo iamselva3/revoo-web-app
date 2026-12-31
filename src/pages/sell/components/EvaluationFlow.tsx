@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, Loader2, X } from 'lucide-react';
-import { ConditionArt } from '../../../components/sell/ConditionArt';
+import { ConditionArt, ConditionArtKind } from '../../../components/sell/ConditionArt';
+import { LaptopConditionArt, TabletConditionArt, TvConditionArt } from '../../../components/sell/CategoryConditionArt';
 import { DeviceVariant, SmartphoneModel } from '../../../types';
 import {
   accessoriesFor,
@@ -9,8 +10,10 @@ import {
   EVAL_TABS,
   EvalTabId,
   EvaluationAnswers,
+  evalCopyFor,
   functionalIssuesFor,
   SCREENING_QUESTIONS,
+  screeningQuestionsFor,
   applicableTabs,
   buildSummary,
   isTabComplete,
@@ -22,6 +25,7 @@ import { DeviceImage, OptionCard, formatCapacity, formatINR, fullDeviceName } fr
 import { useBottomBarHeight } from '../../../hooks/useBottomBarHeight';
 
 interface EvaluationFlowProps {
+  category?: string;
   brandName?: string;
   model: SmartphoneModel;
   variant: DeviceVariant;
@@ -74,12 +78,13 @@ const SectionHeading: React.FC<{ title: string; subtitle?: string }> = ({ title,
 );
 
 export const EvaluationSummary: React.FC<{
+  category?: string;
   brandName?: string;
   model: SmartphoneModel;
   variant: DeviceVariant;
   answers: EvaluationAnswers;
-}> = ({ brandName, model, variant, answers }) => {
-  const groups = buildSummary(answers, model.name);
+}> = ({ category, brandName, model, variant, answers }) => {
+  const groups = buildSummary(answers, model.name, category);
   return (
     <div>
       <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">Device evaluation</p>
@@ -118,6 +123,7 @@ export const EvaluationSummary: React.FC<{
 };
 
 export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
+  category = 'phone',
   brandName,
   model,
   variant,
@@ -128,6 +134,14 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
   isSubmitting,
   submitError,
 }) => {
+  const copy = evalCopyFor(category);
+  const screeningQuestions = screeningQuestionsFor(category);
+  const renderCategoryArt = (kind: ConditionArtKind) => {
+    if (category === 'tablet') return <TabletConditionArt kind={kind} className="h-full w-auto" />;
+    if (category === 'laptop') return <LaptopConditionArt kind={kind} className="h-full w-auto" />;
+    if (category === 'tv') return <TvConditionArt kind={kind} className="h-full w-auto" />;
+    return <ConditionArt kind={kind} className="h-full w-auto" />;
+  };
   const tabs = applicableTabs(answers);
   const [active, setActive] = useState<EvalTabId>('overall');
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -182,7 +196,7 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
     const nextAnswers = { ...answers, [key]: value };
     onChange(nextAnswers);
     // Glide to the next unanswered section
-    const sections = visiblePhysicalSections(nextAnswers);
+    const sections = visiblePhysicalSections(nextAnswers, category);
     const nextSection = sections.find((s) => nextAnswers[s.key] === null);
     if (nextSection) {
       setTimeout(() => sectionRefs.current[nextSection.key]?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
@@ -212,7 +226,7 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
     onChange(nextAnswers);
   };
 
-  const visibleScreening = SCREENING_QUESTIONS.filter((q) => {
+  const visibleScreening = screeningQuestions.filter((q) => {
     if (q.key === 'isPhoneWorking') return true;
     if (q.key === 'isTouchscreenWorking') return answers.isPhoneWorking === true;
     if (q.key === 'isDisplayOriginal') return answers.isPhoneWorking === true && answers.isTouchscreenWorking === true;
@@ -269,7 +283,7 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
             {/* ---------- Overall condition ---------- */}
             {active === 'overall' && (
               <div className="space-y-4">
-                <SectionHeading title="Tell us about your phone" subtitle="Answer a few quick questions about its overall condition." />
+                <SectionHeading title={copy.overallTitle} subtitle={copy.overallSubtitle} />
                 {visibleScreening.map((q, idx) => (
                   <div key={q.key} className="surface p-5 animate-fade-in sm:p-6">
                     <p className="text-[15px] font-semibold text-ink dark:text-white">
@@ -280,13 +294,13 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
                   </div>
                 ))}
                 {answers.isPhoneWorking === false && (
-                  <Notice title="Phone doesn't switch on">
-                    No problem, we still buy it for its parts. Nothing else to answer: tap Get exact value to see your price.
+                  <Notice title={copy.deadTitle}>
+                    {copy.deadBody}
                   </Notice>
                 )}
                 {answers.isPhoneWorking === true && answers.isTouchscreenWorking === false && (
-                  <Notice title="Touchscreen not working">
-                    We'll price it for a display replacement. Next, tell us about the back and side panels.
+                  <Notice title={copy.touchBadTitle}>
+                    {copy.touchBadBody}
                   </Notice>
                 )}
               </div>
@@ -294,7 +308,7 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
 
             {/* ---------- Physical condition ---------- */}
             {active === 'physical' &&
-              visiblePhysicalSections(answers).map((section) => (
+              visiblePhysicalSections(answers, category).map((section) => (
                 <div key={section.key} ref={(el) => (sectionRefs.current[section.key] = el)} className="scroll-mt-32">
                   <SectionHeading title={section.title} subtitle={section.subtitle} />
                   <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
@@ -303,7 +317,7 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
                         key={opt.id}
                         selected={answers[section.key] === opt.id}
                         onClick={() => pickPhysical(section.key, opt.id)}
-                        art={<ConditionArt kind={opt.art} className="h-full w-auto" />}
+                        art={renderCategoryArt(opt.art)}
                         label={opt.label}
                         hint={opt.hint}
                       />
@@ -315,9 +329,9 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
             {/* ---------- Functional issues (page 3) ---------- */}
             {active === 'functional' && (
               <div>
-                <SectionHeading title="Select all issues identified in your phone" subtitle="Skip this if everything works fine." />
+                <SectionHeading title={copy.functionalTitle} subtitle={copy.functionalSubtitle} />
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-                  {functionalIssuesFor(model.name).map((issue) => (
+                  {functionalIssuesFor(model.name, category).map((issue) => (
                     <OptionCard
                       key={issue.key}
                       multi
@@ -325,7 +339,7 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
                       onClick={() =>
                         set('hardwareFaults', { ...answers.hardwareFaults, [issue.key]: !answers.hardwareFaults[issue.key] })
                       }
-                      art={<ConditionArt kind={issue.art} className="h-full w-auto" />}
+                      art={renderCategoryArt(issue.art)}
                       label={issue.label}
                     />
                   ))}
@@ -333,21 +347,21 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
               </div>
             )}
 
-            {/* ---------- Accessories (page 4; the bill only for a phone under warranty) ---------- */}
+            {/* ---------- Accessories (page 4; the bill only for a device under warranty) ---------- */}
             {active === 'accessories' && (
               <div>
                 <SectionHeading
-                  title="Select all accessories you have"
-                  subtitle="Our price already includes the original charger and box. A small amount is taken off for each one that's missing."
+                  title={copy.accessoriesTitle}
+                  subtitle={copy.accessoriesSubtitle}
                 />
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-                  {accessoriesFor(answers).map((acc) => (
+                  {accessoriesFor(answers, category).map((acc) => (
                     <OptionCard
                       key={acc.key}
                       multi
                       selected={Boolean(answers[acc.key])}
                       onClick={() => set(acc.key, !answers[acc.key])}
-                      art={<ConditionArt kind={acc.art} className="h-full w-auto" />}
+                      art={renderCategoryArt(acc.art)}
                       label={acc.label}
                       hint={acc.hint}
                     />
@@ -356,13 +370,13 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
               </div>
             )}
 
-            {/* ---------- Warranty condition (only for a phone under warranty with a valid bill) ---------- */}
+            {/* ---------- Warranty condition (only for a device under warranty with a valid bill) ---------- */}
             {active === 'warranty' && asksDeviceAge(answers) && (
               <div className="surface p-5 animate-fade-in sm:p-6">
                 <p className="text-[15px] font-semibold text-ink dark:text-white">
-                  How old is your phone? <RequiredTag />
+                  {copy.ageQuestion} <RequiredTag />
                 </p>
-                <p className="mb-4 mt-1 text-sm text-slate-500 dark:text-neutral-400">Count from the purchase date on your bill.</p>
+                <p className="mb-4 mt-1 text-sm text-slate-500 dark:text-neutral-400">{copy.ageSubtitle}</p>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {DEVICE_AGE_OPTIONS.map((o) => (
                     <button
@@ -407,7 +421,7 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
               </button>
               {summaryOpen && (
                 <div className="mb-3 max-h-[45vh] overflow-y-auto rounded-2xl border border-slate-200 p-4 dark:border-neutral-800">
-                  <EvaluationSummary brandName={brandName} model={model} variant={variant} answers={answers} />
+                  <EvaluationSummary category={category} brandName={brandName} model={model} variant={variant} answers={answers} />
                 </div>
               )}
             </div>
@@ -427,7 +441,7 @@ export const EvaluationFlow: React.FC<EvaluationFlowProps> = ({
         {/* Desktop summary */}
         <aside className="hidden lg:block">
           <div className="surface sticky top-28 p-6">
-            <EvaluationSummary brandName={brandName} model={model} variant={variant} answers={answers} />
+            <EvaluationSummary category={category} brandName={brandName} model={model} variant={variant} answers={answers} />
           </div>
         </aside>
       </div>
