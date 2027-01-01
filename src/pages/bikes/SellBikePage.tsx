@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Bike,
-  Calendar,
   CheckCircle2,
   FileText,
   Loader2,
@@ -15,6 +14,7 @@ import {
   User,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
+import { GenieDatePicker } from '../../components/common/GenieDatePicker';
 import {
   BikeConditionAnswers,
   BikeEvaluationFlow,
@@ -117,6 +117,7 @@ export const SellBikePage: React.FC = () => {
   const [bikeStep, setBikeStep] = useState<'reg' | 'year' | 'odometer' | 'condition' | 'details' | 'contact'>('reg');
   const [manufacturingYear, setManufacturingYear] = useState('');
   const [bikeAnswers, setBikeAnswers] = useState<BikeConditionAnswers>(() => emptyBikeAnswers());
+  const [bikeEstimate, setBikeEstimate] = useState<{ estimatedPrice: number; maxPrice: number; breakdown: Array<{ label: string; pct: number; amount: number }> } | null>(null);
 
   // Form fields
   const [purchasedDate, setPurchasedDate] = useState('');
@@ -161,6 +162,40 @@ export const SellBikePage: React.FC = () => {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!selectedModel || (bikeStep !== 'details' && bikeStep !== 'contact')) return;
+    let active = true;
+    apiClient
+      .post('/bikes/estimate', {
+        modelId: selectedModel._id,
+        manufacturingYear,
+        kilometersDriven,
+        ownersCount,
+        condition: {
+          runsSmoothly: bikeAnswers.runsSmoothly,
+          engineOpenedBefore: bikeAnswers.engineOpenedBefore,
+          hasActiveWarranty: bikeAnswers.hasActiveWarranty,
+          tyresCondition: bikeAnswers.tyresCondition,
+          bodyCondition: bikeAnswers.bodyCondition,
+          lightsCondition: bikeAnswers.lightsCondition,
+          faults: bikeAnswers.faults,
+        },
+      })
+      .then((res) => {
+        if (active && res.data?.data?.estimatedPrice > 0) {
+          setBikeEstimate(res.data.data);
+        } else if (active) {
+          setBikeEstimate(null);
+        }
+      })
+      .catch(() => {
+        if (active) setBikeEstimate(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedModel?._id, bikeStep, manufacturingYear, kilometersDriven, ownersCount]);
 
   useEffect(() => {
     const q = brandQuery.trim();
@@ -551,6 +586,24 @@ export const SellBikePage: React.FC = () => {
             </button>
           </div>
 
+          {bikeEstimate && bikeEstimate.estimatedPrice > 0 && (
+            <div className="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-amber-100/70 p-4 dark:border-amber-400/30 dark:from-amber-400/15 dark:to-amber-500/10">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                    Estimated Doorstep Offer
+                  </p>
+                  <p className="text-2xl font-extrabold text-ink dark:text-white">
+                    ₹{bikeEstimate.estimatedPrice.toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <span className="rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-slate-600 dark:bg-neutral-900 dark:text-neutral-300">
+                  {manufacturingYear || '2024'} · {ownersCount} · {kilometersDriven ? `${kilometersDriven} km` : 'Standard KM'}
+                </span>
+              </div>
+            </div>
+          )}
+
           {buildBikeConditionSummary(bikeAnswers).length > 0 && (
             <div className="surface p-4 text-xs text-slate-600 dark:text-neutral-300">
               <p className="mb-1.5 font-bold text-ink dark:text-white">Condition Check Summary</p>
@@ -587,16 +640,11 @@ export const SellBikePage: React.FC = () => {
                 <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-neutral-300">
                   Purchased Date *
                 </label>
-                <div className="relative">
-                  <Calendar className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                  <input
-                    type="date"
-                    required
-                    value={purchasedDate}
-                    onChange={(e) => setPurchasedDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-amber-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
-                  />
-                </div>
+                <GenieDatePicker
+                  value={purchasedDate}
+                  onChange={setPurchasedDate}
+                  placeholder="Select purchased date"
+                />
               </div>
 
               <div>
