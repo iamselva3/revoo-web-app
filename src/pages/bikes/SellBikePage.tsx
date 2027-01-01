@@ -22,6 +22,7 @@ import {
   emptyBikeAnswers,
   formatBikeConditionText,
 } from './BikeEvaluationFlow';
+import { BikeOdometerStep, BikeRegStep, BikeYearStep } from './BikeOnboardingSteps';
 
 interface BikeBrand {
   _id: string;
@@ -113,7 +114,8 @@ export const SellBikePage: React.FC = () => {
   const [modelQuery, setModelQuery] = useState('');
 
   const [selectedModel, setSelectedModel] = useState<BikeModelItem | null>(null);
-  const [bikeStep, setBikeStep] = useState<'condition' | 'details' | 'contact'>('condition');
+  const [bikeStep, setBikeStep] = useState<'reg' | 'year' | 'odometer' | 'condition' | 'details' | 'contact'>('reg');
+  const [manufacturingYear, setManufacturingYear] = useState('');
   const [bikeAnswers, setBikeAnswers] = useState<BikeConditionAnswers>(() => emptyBikeAnswers());
 
   // Form fields
@@ -191,7 +193,8 @@ export const SellBikePage: React.FC = () => {
   const openBrand = async (b: BikeBrand) => {
     setSelectedBrand(b);
     setSelectedModel(null);
-    setBikeStep('condition');
+    setBikeStep('reg');
+    setManufacturingYear('');
     setBikeAnswers(emptyBikeAnswers());
     setModelQuery('');
     setSearchParams({ brand: b.slug }, { replace: true });
@@ -443,7 +446,8 @@ export const SellBikePage: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setSelectedModel(m);
-                    setBikeStep('condition');
+                    setBikeStep('reg');
+                    setManufacturingYear('');
                     setBikeAnswers(emptyBikeAnswers());
                   }}
                   className="surface flex flex-col items-start justify-between gap-2.5 p-3.5 text-left transition-transform duration-150 hover:-translate-y-0.5 hover:border-amber-400/70"
@@ -460,22 +464,65 @@ export const SellBikePage: React.FC = () => {
         </div>
       )}
 
-      {/* Step 3: Bike Condition Evaluation */}
+      {/* Step 3A: Registration Number */}
+      {selectedBrand && selectedModel && bikeStep === 'reg' && (
+        <BikeRegStep
+          brandName={selectedBrand.name}
+          modelName={selectedModel.name}
+          vehicleNumber={vehicleNumber}
+          onChange={setVehicleNumber}
+          onBack={() => setSelectedModel(null)}
+          onContinue={() => setBikeStep('year')}
+        />
+      )}
+
+      {/* Step 3B: Year of Manufacturing */}
+      {selectedBrand && selectedModel && bikeStep === 'year' && (
+        <BikeYearStep
+          brandName={selectedBrand.name}
+          modelName={selectedModel.name}
+          selectedYear={manufacturingYear}
+          onSelect={(year) => {
+            setManufacturingYear(year);
+            if (/^\d{4}$/.test(year)) {
+              setPurchasedDate(`${year}-01-01`);
+            } else {
+              setPurchasedDate('2004-01-01');
+            }
+            setBikeStep('odometer');
+          }}
+          onBack={() => setBikeStep('reg')}
+        />
+      )}
+
+      {/* Step 3C: Odometer Reading */}
+      {selectedBrand && selectedModel && bikeStep === 'odometer' && (
+        <BikeOdometerStep
+          brandName={selectedBrand.name}
+          modelName={selectedModel.name}
+          kilometersDriven={kilometersDriven}
+          onChange={setKilometersDriven}
+          onBack={() => setBikeStep('year')}
+          onContinue={() => setBikeStep('condition')}
+        />
+      )}
+
+      {/* Step 4: Bike Condition Evaluation */}
       {selectedBrand && selectedModel && bikeStep === 'condition' && (
         <div className="space-y-4">
           <button
             type="button"
-            onClick={() => setSelectedModel(null)}
+            onClick={() => setBikeStep('odometer')}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-ink dark:text-neutral-300 dark:hover:text-white"
           >
-            <ArrowLeft className="h-4 w-4" /> Change Model ({selectedBrand.name})
+            <ArrowLeft className="h-4 w-4" /> Back to Odometer ({selectedBrand.name} {selectedModel.name})
           </button>
           <BikeEvaluationFlow
             brandName={selectedBrand.name}
             modelName={selectedModel.name}
             answers={bikeAnswers}
             onChange={setBikeAnswers}
-            onBack={() => setSelectedModel(null)}
+            onBack={() => setBikeStep('odometer')}
             onContinue={() => setBikeStep('details')}
           />
         </div>
