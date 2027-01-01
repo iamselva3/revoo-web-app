@@ -113,7 +113,7 @@ export const SellBikePage: React.FC = () => {
   const [modelQuery, setModelQuery] = useState('');
 
   const [selectedModel, setSelectedModel] = useState<BikeModelItem | null>(null);
-  const [bikeStep, setBikeStep] = useState<'condition' | 'details'>('condition');
+  const [bikeStep, setBikeStep] = useState<'condition' | 'details' | 'contact'>('condition');
   const [bikeAnswers, setBikeAnswers] = useState<BikeConditionAnswers>(() => emptyBikeAnswers());
 
   // Form fields
@@ -481,13 +481,16 @@ export const SellBikePage: React.FC = () => {
         </div>
       )}
 
-      {/* Step 4: Bike Details & Contact Form */}
+      {/* Step 4: Bike Details (Page 1 of Form) */}
       {selectedBrand && selectedModel && bikeStep === 'details' && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
-              onClick={() => setBikeStep('condition')}
+              onClick={() => {
+                setError(null);
+                setBikeStep('condition');
+              }}
               className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-ink dark:text-neutral-300 dark:hover:text-white"
             >
               <ArrowLeft className="h-4 w-4" /> Edit Condition ({selectedBrand.name} {selectedModel.name})
@@ -519,7 +522,19 @@ export const SellBikePage: React.FC = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="surface p-6 sm:p-8 space-y-6">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setError(null);
+              if (!purchasedDate.trim()) return setError('Please select the purchased date.');
+              if (!ownersCount.trim()) return setError('Please select the number of owners.');
+              if (!vehicleNumber.trim()) return setError('Please enter your vehicle registration number.');
+              setBikeStep('contact');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="surface p-6 sm:p-8 space-y-6"
+          >
+            <h2 className="text-base font-bold text-ink dark:text-white">Bike & Registration Details</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-neutral-300">
@@ -619,8 +634,44 @@ export const SellBikePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="border-t border-slate-200 pt-5 dark:border-neutral-800">
-              <h2 className="mb-4 text-sm font-bold text-ink dark:text-white">Your Contact Details</h2>
+            {error && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="btn-gold inline-flex w-full items-center justify-center gap-2 py-3.5 text-sm font-bold"
+            >
+              Continue to Contact Details <ArrowRight className="h-4 w-4" />
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Step 5: Contact Details (Next Page) */}
+      {selectedBrand && selectedModel && bikeStep === 'contact' && (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setBikeStep('details');
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-ink dark:text-neutral-300 dark:hover:text-white"
+            >
+              <ArrowLeft className="h-4 w-4" /> Back to Bike Details ({selectedBrand.name} {selectedModel.name})
+            </button>
+            <span className="rounded-full bg-amber-100 px-3 py-1 font-mono text-xs font-bold text-amber-900 dark:bg-amber-400/15 dark:text-amber-300">
+              {vehicleNumber} · {ownersCount}
+            </span>
+          </div>
+
+          <form onSubmit={handleSubmit} className="surface p-6 sm:p-8 space-y-6">
+            <div>
+              <h2 className="mb-4 text-base font-bold text-ink dark:text-white">Your Contact Details</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-neutral-300">Your Name *</label>
