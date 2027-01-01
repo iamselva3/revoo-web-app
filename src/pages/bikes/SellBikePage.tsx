@@ -14,6 +14,8 @@ import {
   User,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
+import { useUserLocation } from '../../context/LocationContext';
 import { GenieDatePicker } from '../../components/common/GenieDatePicker';
 import {
   BikeConditionAnswers,
@@ -101,6 +103,8 @@ const BikeModelThumb: React.FC<{ model: BikeModelItem; brand?: BikeBrand | null 
 };
 
 export const SellBikePage: React.FC = () => {
+  const { user } = useAuth();
+  const { location: savedLocation } = useUserLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [brands, setBrands] = useState<BikeBrand[]>([]);
   const [loadingBrands, setLoadingBrands] = useState(true);
@@ -114,10 +118,11 @@ export const SellBikePage: React.FC = () => {
   const [modelQuery, setModelQuery] = useState('');
 
   const [selectedModel, setSelectedModel] = useState<BikeModelItem | null>(null);
-  const [bikeStep, setBikeStep] = useState<'reg' | 'year' | 'odometer' | 'condition' | 'details' | 'contact'>('reg');
+  const [bikeStep, setBikeStep] = useState<'reg' | 'year' | 'odometer' | 'condition' | 'quote' | 'details' | 'contact'>('reg');
   const [manufacturingYear, setManufacturingYear] = useState('');
   const [bikeAnswers, setBikeAnswers] = useState<BikeConditionAnswers>(() => emptyBikeAnswers());
   const [bikeEstimate, setBikeEstimate] = useState<{ estimatedPrice: number; maxPrice: number; breakdown: Array<{ label: string; pct: number; amount: number }> } | null>(null);
+  const [loadingEstimate, setLoadingEstimate] = useState(false);
 
   // Form fields
   const [purchasedDate, setPurchasedDate] = useState('');
@@ -136,6 +141,24 @@ export const SellBikePage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<any | null>(null);
+
+  // Auto-fill contact & location from logged-in profile or saved navbar location
+  useEffect(() => {
+    if (user) {
+      if (user.fullName) setCustomerName((v) => v || user.fullName || '');
+      if (user.phone) setPhone((v) => v || user.phone!.replace(/\D/g, '').slice(-10));
+      if (user.email) setEmail((v) => v || user.email || '');
+      const savedAddr = Array.isArray((user as any).addresses) ? (user as any).addresses[0] : null;
+      if (savedAddr?.city) setCity((v) => v || savedAddr.city);
+      if (savedAddr?.pincode) setPincode((v) => v || savedAddr.pincode);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!savedLocation) return;
+    if (savedLocation.city) setCity((v) => v || savedLocation.city);
+    if (savedLocation.pincode) setPincode((v) => v || savedLocation.pincode);
+  }, [savedLocation]);
 
   useEffect(() => {
     let active = true;
@@ -164,8 +187,9 @@ export const SellBikePage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!selectedModel || (bikeStep !== 'details' && bikeStep !== 'contact')) return;
+    if (!selectedModel || (bikeStep !== 'quote' && bikeStep !== 'details' && bikeStep !== 'contact')) return;
     let active = true;
+    if (bikeStep === 'quote') setLoadingEstimate(true);
     apiClient
       .post('/bikes/estimate', {
         modelId: selectedModel._id,
@@ -191,6 +215,9 @@ export const SellBikePage: React.FC = () => {
       })
       .catch(() => {
         if (active) setBikeEstimate(null);
+      })
+      .finally(() => {
+        if (active) setLoadingEstimate(false);
       });
     return () => {
       active = false;
@@ -558,8 +585,74 @@ export const SellBikePage: React.FC = () => {
             answers={bikeAnswers}
             onChange={setBikeAnswers}
             onBack={() => setBikeStep('odometer')}
-            onContinue={() => setBikeStep('details')}
+            onContinue={() => setBikeStep('quote')}
           />
+        </div>
+      )}
+
+      {/* Step 4B: Bike Estimated Quote Screen (Right after Validation Check) */}
+      {selectedBrand && selectedModel && bikeStep === 'quote' && (
+        <div className="mx-auto max-w-2xl space-y-5 animate-fade-in">
+          <button
+            type="button"
+            onClick={() => setBikeStep('condition')}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-ink dark:text-neutral-300 dark:hover:text-white"
+          >
+            <ArrowLeft className="h-4 w-4" /> Edit Condition ({selectedBrand.name} {selectedModel.name})
+          </button>
+
+          <div className="surface p-6 sm:p-8 space-y-5">
+            {loadingEstimate ? (
+              <div className="flex items-center justify-center py-12 text-sm text-slate-500">
+                <Loader2 className="mr-2 h-5 w-5 animate-spin text-amber-500" /> Calculating your bike&apos;s exact offer…
+              </div>
+            ) : bikeEstimate && bikeEstimate.estimatedPrice > 0 ? (
+              <>
+                <div className="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-amber-100/70 p-5 dark:border-amber-400/30 dark:from-amber-400/15 dark:to-amber-500/10">
+                  <p className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                    Estimated Doorstep Offer · {selectedBrand.name} {selectedModel.name}
+                  </p>
+                  <p className="mt-1 text-4xl font-extrabold text-ink dark:text-white">
+                    ₹{bikeEstimate.estimatedPrice.toLocaleString('en-IN')}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600 dark:text-neutral-300">
+                    {manufacturingYear || '2024'} · {kilometersDriven ? `${kilometersDriven} km` : 'Standard KM'} · {vehicleNumber}
+                  </p>
+                </div>
+
+                {bikeEstimate.breakdown.length > 0 && (
+                  <div className="space-y-2 text-xs">
+                    <p className="font-bold text-ink dark:text-white">Valuation Breakdown</p>
+                    {bikeEstimate.breakdown.map((line, idx) => (
+                      <div key={idx} className="flex items-center justify-between border-b border-slate-100 py-1.5 dark:border-neutral-800">
+                        <span className="text-slate-600 dark:text-neutral-300">
+                          {line.label} ({line.pct}%)
+                        </span>
+                        <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
+                          -₹{Math.abs(line.amount).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="rounded-2xl bg-slate-50 p-5 text-center dark:bg-neutral-900">
+                <p className="text-base font-extrabold text-ink dark:text-white">Custom Doorstep Quote</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400">
+                  Our bike valuation specialist will share the highest instant offer for your {selectedBrand.name} {selectedModel.name} after reviewing your details.
+                </p>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setBikeStep('details')}
+              className="btn-genie inline-flex w-full items-center justify-center gap-2 py-3.5 text-sm font-bold"
+            >
+              Continue to Bike &amp; Contact Details <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       )}
 
