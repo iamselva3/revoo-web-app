@@ -246,21 +246,22 @@ export const DoorstepPickupPage: React.FC = () => {
       return;
     }
 
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+      setErrorMsg('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    if (!/^[6-9]\d{9}$/.test(altPhone)) {
+      setErrorMsg('Please enter a valid 10-digit alternative phone number.');
+      return;
+    }
+    if (altPhone === phone) {
+      setErrorMsg('Alternative phone number must be different from your primary phone number.');
+      return;
+    }
+
     if (isGuestSell) {
       if (!fullName.trim()) {
         setErrorMsg('Please enter your full name.');
-        return;
-      }
-      if (!/^[6-9]\d{9}$/.test(phone)) {
-        setErrorMsg('Please enter a valid 10-digit mobile number.');
-        return;
-      }
-      if (!/^[6-9]\d{9}$/.test(altPhone)) {
-        setErrorMsg('Please enter a valid 10-digit alternative phone number.');
-        return;
-      }
-      if (altPhone === phone) {
-        setErrorMsg('Alternative phone number must be different from your primary phone number.');
         return;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(customerEmail.trim())) {
@@ -696,13 +697,12 @@ export const DoorstepPickupPage: React.FC = () => {
             </div>
             <div>
               <label htmlFor="pickup-alt-phone" className="block text-xs font-bold text-slate-700 mb-1">
-                Alternative phone number{' '}
-                {!isGuestSell && <span className="font-medium text-slate-400">(optional)</span>}
+                Alternative phone number
               </label>
               <input
                 id="pickup-alt-phone"
                 type="tel"
-                required={isGuestSell}
+                required
                 inputMode="numeric"
                 autoComplete="tel"
                 pattern="[6-9][0-9]{9}"
@@ -716,9 +716,7 @@ export const DoorstepPickupPage: React.FC = () => {
               />
               <p id="pickup-alt-phone-hint" className={`mt-1 text-[11px] ${altPhone && altPhone === phone ? 'font-semibold text-amber-700' : 'text-slate-500'}`}>
                 {altPhone && altPhone === phone
-                  ? isGuestSell
-                    ? 'Must be different from your primary phone number.'
-                    : 'This is the same as your phone number. Enter a different one, or leave it empty.'
+                  ? 'Must be different from your primary phone number.'
                   : "We'll call this if we can't reach you on your main number."}
               </p>
             </div>
