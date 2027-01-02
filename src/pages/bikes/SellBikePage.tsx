@@ -142,6 +142,11 @@ export const SellBikePage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<any | null>(null);
 
+  // Always scroll to top when switching bike steps/brand/model so shorter steps never land on the footer
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [bikeStep, selectedModel?._id, selectedBrand?._id, Boolean(submitted)]);
+
   // Auto-fill contact & location from logged-in profile or saved navbar location
   useEffect(() => {
     if (user) {
@@ -620,21 +625,9 @@ export const SellBikePage: React.FC = () => {
                   </p>
                 </div>
 
-                {bikeEstimate.breakdown.length > 0 && (
-                  <div className="space-y-2 text-xs">
-                    <p className="font-bold text-ink dark:text-white">Valuation Breakdown</p>
-                    {bikeEstimate.breakdown.map((line, idx) => (
-                      <div key={idx} className="flex items-center justify-between border-b border-slate-100 py-1.5 dark:border-neutral-800">
-                        <span className="text-slate-600 dark:text-neutral-300">
-                          {line.label} ({line.pct}%)
-                        </span>
-                        <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
-                          -₹{Math.abs(line.amount).toLocaleString('en-IN')}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300">
+                  <strong className="text-ink dark:text-white">Note:</strong> This is an estimated price based on your details. Our doorstep agent will visit, inspect and test-ride your bike, and confirm the final offer on the spot.
+                </div>
               </>
             ) : (
               <div className="rounded-2xl bg-slate-50 p-5 text-center dark:bg-neutral-900">

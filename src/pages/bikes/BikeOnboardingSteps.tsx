@@ -17,6 +17,13 @@ const ODO_PRESETS = [
 
 const PLATE_REGEX = /^[A-Z]{2}\s\d{2}\s[A-Z]{1,2}\s\d{4}$/;
 
+const INDIAN_STATE_CODES = new Set([
+  'AN', 'AP', 'AR', 'AS', 'BR', 'CG', 'CH', 'DD', 'DL', 'DN',
+  'GA', 'GJ', 'HP', 'HR', 'JH', 'JK', 'KA', 'KL', 'LA', 'LD',
+  'MH', 'ML', 'MN', 'MP', 'MZ', 'NL', 'OD', 'OR', 'PB', 'PY',
+  'RJ', 'SK', 'TG', 'TN', 'TR', 'TS', 'UA', 'UK', 'UP', 'WB',
+]);
+
 /**
  * Enforces Indian number plate structure:
  * 2 letters + 2 numbers + 1 or 2 letters + 4 numbers (e.g. TN 85 S 1234 or TN 01 AZ 0000).
@@ -71,12 +78,14 @@ export const BikeRegStep: React.FC<{
   onContinue: () => void;
 }> = ({ brandName, modelName, vehicleNumber, onChange, onBack, onContinue }) => {
   const formatted = vehicleNumber;
-  const isValid = PLATE_REGEX.test(formatIndianPlate(vehicleNumber, false));
+  const stateCode = formatted.replace(/[^A-Z]/g, '').slice(0, 2);
+  const invalidState = stateCode.length === 2 && !INDIAN_STATE_CODES.has(stateCode);
+  const isValid = !invalidState && PLATE_REGEX.test(formatIndianPlate(vehicleNumber, false));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const canonical = formatIndianPlate(vehicleNumber, false);
-    if (PLATE_REGEX.test(canonical)) {
+    if (!invalidState && PLATE_REGEX.test(canonical)) {
       if (canonical !== vehicleNumber) onChange(canonical);
       onContinue();
     }
@@ -129,6 +138,12 @@ export const BikeRegStep: React.FC<{
             />
           </div>
         </div>
+
+        {invalidState && (
+          <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+            &ldquo;{stateCode}&rdquo; is not a valid Indian state/UT registration code (e.g. TN, KA, KL, MH, DL).
+          </p>
+        )}
 
         <button
           type="submit"
